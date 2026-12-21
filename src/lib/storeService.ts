@@ -1,0 +1,505 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  ADMIN_EMAIL,
+  calculateDeliveryFee,
+  MAX_LENGTHS,
+  PATTERNS,
+  type DeliveryMethod,
+  type Order,
+  type OrderItem,
+  type OrderStatus,
+  type PaymentMethod,
+  type PaymentStatus,
+  type Product,
+  type ProductInput,
+  type UserProfile,
+} from '../types';
+import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import { STARTER_PRODUCTS } from './starterCatalog';
+
+function clampString(value: string, maxLen: number): string {
+  return value.trim().slice(0, maxLen);
+}
+
+function sanitizeSku(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, MAX_LENGTHS.productSku);
+  return cleaned.length >= 2 ? cleaned : 'BPK-ITEM-01';
+}
+
+function sanitizeProductPayload(input: ProductInput) {
+  const title = clampString(input.title, MAX_LENGTHS.productTitle);
+  const sku = sanitizeSku(input.sku);
+  const brand = clampString(input.brand, MAX_LENGTHS.productBrand);
+  const description = clampString(
+    input.description,
+    MAX_LENGTHS.productDescription
+  );
+  const imageUrl = clampString(input.imageUrl, MAX_LENGTHS.imageUrl);
+  const price = Math.max(1, Math.min(50000000, Math.round(Number(input.price) || 0)));
+  const stock = Math.max(0, Math.min(100000, Math.round(Number(input.stock) || 0)));
+  const rating = Math.max(0, Math.min(5, Number((input.rating ?? 4.8).toFixed(1))));
+  const reviewCount = Math.max(0, Math.min(1000000, Math.round(Number(input.reviewCount) || 0)));
+
+  const payload: Record<string, unknown> = {
+    title,
+    sku,
+    brand,
+    category: input.category,
+    price,
+    stock,
+    description,
+    imageUrl,
+    deliveryTag: input.deliveryTag,
+    featured: Boolean(input.featured),
+    active: Boolean(input.active),
+    rating,
+    reviewCount,
+  };
+
+  if (
+    typeof input.compareAtPrice === 'number' &&
+    Number.isFinite(input.compareAtPrice) &&
+    input.compareAtPrice > 0
+  ) {
+    payload.compareAtPrice = Math.min(
+      50000000,
+      Math.round(input.compareAtPrice)
+    );
+  }
+
+  if (input.visualKey && input.visualKey.trim().length > 0) {
+    payload.visualKey = clampString(input.visualKey, MAX_LENGTHS.visualKey);
+  }
+
+  return payload;
+}
+
+export async function checkIsAdmin(
+  uid: string | undefined,
+  email: string | null | undefined,
+  emailVerified: boolean | undefined
+): Promise<boolean> {
+  if (!uid || !emailVerified) return false;
+  if (email === ADMIN_EMAIL) return true;
+  try {
+    const snap = await getDoc(doc(db, 'admins', uid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchProducts(): Promise<Product[]> {
+  const path = 'products';
+  try {
+    const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<Product, 'id'>),
+    }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function createProduct(input: ProductInput): Promise<string> {
+  const path = 'products';
+  const safeId = `p-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 7)}`;
+  try {
+    const payload = sanitizeProductPayload(input);
+    await setDoc(doc(db, path, safeId), {
+      ...payload,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return safeId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `${path}/${safeId}`);
+  }
+}
+
+export async function updateProduct(
+  productId: string,
+  input: ProductInput
+): Promise<void> {
+  const path = `products/${productId}`;
+  try {
+    const payload = sanitizeProductPayload(input);
+    await updateDoc(doc(db, 'products', productId), {
+      ...payload,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateProductStock(
+  productId: string,
+  newStock: number
+): Promise<void> {
+  const path = `products/${productId}`;
+  const clamped = Math.max(0, Math.min(100000, Math.round(newStock)));
+  try {
+    await updateDoc(doc(db, 'products', productId), {
+      stock: clamped,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteProduct(productId: string): Promise<void> {
+  const path = `products/${productId}`;
+  try {
+    await deleteDoc(doc(db, 'products', productId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function seedStarterCatalog(): Promise<number> {
+  const metaRef = doc(db, 'storeMeta', 'catalogSeed');
+  try {
+    const batch = writeBatch(db);
+    for (const item of STARTER_PRODUCTS) {
+      const { id, ...rest } = item;
+      const payload = sanitizeProductPayload(rest);
+      batch.set(doc(db, 'products', id), {
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    batch.set(metaRef, {
+      seeded: true,
+      productCount: STARTER_PRODUCTS.length,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return STARTER_PRODUCTS.length;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'products');
+  }
+}
+
+export async function fetchSeedMeta(): Promise<boolean> {
+  try {
+    const snap = await getDoc(doc(db, 'storeMeta', 'catalogSeed'));
+    return snap.exists() && Boolean(snap.data()?.seeded);
+  } catch {
+    return false;
+  }
+}
+
+export interface PlaceOrderInput {
+  items: { product: Product; quantity: number }[];
+  shippingName: string;
+  shippingPhone: string;
+  shippingAddress: string;
+  shippingCity: string;
+  postalCode?: string;
+  deliveryMethod: DeliveryMethod;
+  paymentMethod: PaymentMethod;
+  notes?: string;
+}
+
+export async function placeOrder(input: PlaceOrderInput): Promise<Order> {
+  const user = auth.currentUser;
+  if (!user || !user.email) {
+    throw new Error('Please sign in with Google to place an order.');
+  }
+
+  const orderItems: OrderItem[] = input.items
+    .slice(0, MAX_LENGTHS.maxOrderItems)
+    .map(({ product, quantity }) => {
+      const base: OrderItem = {
+        productId: PATTERNS.id.test(product.id)
+          ? product.id
+          : `prod-${Date.now()}`,
+        title: clampString(product.title, MAX_LENGTHS.productTitle),
+        sku: sanitizeSku(product.sku),
+        price: Math.max(1, Math.round(product.price)),
+        quantity: Math.max(1, Math.min(99, Math.round(quantity))),
+        imageUrl: clampString(product.imageUrl || '', MAX_LENGTHS.imageUrl),
+      };
+      if (product.visualKey) {
+        base.visualKey = clampString(product.visualKey, MAX_LENGTHS.visualKey);
+      }
+      return base;
+    });
+
+  if (orderItems.length === 0) {
+    throw new Error('Your shopping bag is empty.');
+  }
+
+  const subtotal = orderItems.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
+  const deliveryFee = calculateDeliveryFee(input.deliveryMethod, subtotal);
+  const total = subtotal + deliveryFee;
+  const orderId = `ord-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 6)}`;
+  const orderNumber = `BPK-${Math.floor(100000 + Math.random() * 899999)}`;
+  const paymentStatus: PaymentStatus =
+    input.paymentMethod === 'cod' ? 'Awaiting COD' : 'Pending';
+
+  const docData: Record<string, unknown> = {
+    orderNumber,
+    userId: user.uid,
+    customerEmail: user.email,
+    shippingName: clampString(input.shippingName, MAX_LENGTHS.shippingName),
+    shippingPhone: clampString(input.shippingPhone, MAX_LENGTHS.shippingPhone),
+    shippingAddress: clampString(
+      input.shippingAddress,
+      MAX_LENGTHS.shippingAddress
+    ),
+    shippingCity: clampString(input.shippingCity, MAX_LENGTHS.shippingCity),
+    deliveryMethod: input.deliveryMethod,
+    deliveryFee,
+    paymentMethod: input.paymentMethod,
+    paymentStatus,
+    subtotal,
+    total,
+    status: 'Pending' as OrderStatus,
+    items: orderItems,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (input.postalCode && input.postalCode.trim()) {
+    docData.postalCode = clampString(input.postalCode, MAX_LENGTHS.postalCode);
+  }
+  if (input.notes && input.notes.trim()) {
+    docData.notes = clampString(input.notes, MAX_LENGTHS.notes);
+  }
+
+  try {
+    await setDoc(doc(db, 'orders', orderId), docData);
+    return {
+      id: orderId,
+      orderNumber,
+      userId: user.uid,
+      customerEmail: user.email,
+      shippingName: docData.shippingName as string,
+      shippingPhone: docData.shippingPhone as string,
+      shippingAddress: docData.shippingAddress as string,
+      shippingCity: docData.shippingCity as string,
+      postalCode: docData.postalCode as string | undefined,
+      deliveryMethod: input.deliveryMethod,
+      deliveryFee,
+      paymentMethod: input.paymentMethod,
+      paymentStatus,
+      subtotal,
+      total,
+      status: 'Pending',
+      notes: docData.notes as string | undefined,
+      items: orderItems,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `orders/${orderId}`);
+  }
+}
+
+export async function fetchMyOrders(uid: string): Promise<Order[]> {
+  const path = 'orders';
+  try {
+    const q = query(
+      collection(db, path),
+      where('userId', '==', uid),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    const rows = snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<Order, 'id'>),
+    }));
+    rows.sort((a, b) => {
+      const tA =
+        a.createdAt && typeof (a.createdAt as { toMillis?: () => number }).toMillis === 'function'
+          ? (a.createdAt as { toMillis: () => number }).toMillis()
+          : 0;
+      const tB =
+        b.createdAt && typeof (b.createdAt as { toMillis?: () => number }).toMillis === 'function'
+          ? (b.createdAt as { toMillis: () => number }).toMillis()
+          : 0;
+      return tB - tA;
+    });
+    return rows;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchAllOrders(): Promise<Order[]> {
+  const path = 'orders';
+  try {
+    const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<Order, 'id'>),
+    }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function cancelMyOrder(orderId: string): Promise<void> {
+  const path = `orders/${orderId}`;
+  try {
+    await updateDoc(doc(db, 'orders', orderId), {
+      status: 'Cancelled',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateOrderFulfillment(
+  order: Order,
+  updates: {
+    status: OrderStatus;
+    paymentStatus: PaymentStatus;
+    trackingNumber: string;
+    notes: string;
+    deductInventory?: boolean;
+  },
+  currentProducts: Product[]
+): Promise<void> {
+  const path = `orders/${order.id}`;
+  try {
+    const batch = writeBatch(db);
+    const updatePayload: Record<string, unknown> = {
+      status: updates.status,
+      paymentStatus: updates.paymentStatus,
+      trackingNumber: clampString(
+        updates.trackingNumber,
+        MAX_LENGTHS.trackingNumber
+      ),
+      notes: clampString(updates.notes, MAX_LENGTHS.notes),
+      updatedAt: serverTimestamp(),
+    };
+    batch.update(doc(db, 'orders', order.id), updatePayload);
+
+    if (updates.deductInventory) {
+      for (const item of order.items) {
+        const prod = currentProducts.find((p) => p.id === item.productId);
+        if (prod && !prod.isPreview) {
+          const nextStock = Math.max(0, prod.stock - item.quantity);
+          batch.update(doc(db, 'products', prod.id), {
+            stock: nextStock,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+    }
+
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteOrder(orderId: string): Promise<void> {
+  const path = `orders/${orderId}`;
+  try {
+    await deleteDoc(doc(db, 'orders', orderId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
+  const path = `users/${uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (!snap.exists()) return null;
+    return snap.data() as UserProfile;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveUserProfile(
+  uid: string,
+  email: string,
+  profile: {
+    displayName: string;
+    phone?: string;
+    defaultAddress?: string;
+    defaultCity?: string;
+    postalCode?: string;
+  }
+): Promise<void> {
+  const path = `users/${uid}`;
+  const ref = doc(db, 'users', uid);
+  try {
+    const existing = await getDoc(ref);
+    const cleanData: Record<string, unknown> = {
+      displayName: clampString(profile.displayName || 'Customer', 100),
+      updatedAt: serverTimestamp(),
+    };
+    if (profile.phone !== undefined) {
+      cleanData.phone = clampString(profile.phone, MAX_LENGTHS.shippingPhone);
+    }
+    if (profile.defaultAddress !== undefined) {
+      cleanData.defaultAddress = clampString(
+        profile.defaultAddress,
+        MAX_LENGTHS.shippingAddress
+      );
+    }
+    if (profile.defaultCity !== undefined) {
+      cleanData.defaultCity = clampString(
+        profile.defaultCity,
+        MAX_LENGTHS.shippingCity
+      );
+    }
+    if (profile.postalCode !== undefined) {
+      cleanData.postalCode = clampString(
+        profile.postalCode,
+        MAX_LENGTHS.postalCode
+      );
+    }
+
+    if (!existing.exists()) {
+      await setDoc(ref, {
+        ...cleanData,
+        email,
+        createdAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, cleanData);
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}

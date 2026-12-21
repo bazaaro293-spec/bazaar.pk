@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Catalog item listed on bazaar.pk with pricing in PKR, inventory count, and delivery tier.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Display title of the product."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Unique uppercase stock keeping unit code."
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Manufacturer or brand label."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Electronics", "Watches", "Fragrance", "Kitchen", "Fashion", "Home"],
+          "description": "Storefront category."
+        },
+        "price": {
+          "type": "number",
+          "description": "Current selling price in Pakistani Rupees (PKR)."
+        },
+        "compareAtPrice": {
+          "type": "number",
+          "description": "Optional original list price in PKR."
+        },
+        "stock": {
+          "type": "integer",
+          "description": "Units currently available in inventory."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500,
+          "description": "Product description and specifications."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Relative asset path or HTTPS image URL."
+        },
+        "visualKey": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional fallback vector key when no photo is set."
+        },
+        "deliveryTag": {
+          "type": "string",
+          "enum": ["Express Same-Day", "Priority Next-Day", "Standard 2-4 Days"],
+          "description": "Fastest eligible delivery option."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether highlighted in the featured storefront collection."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether visible to shoppers on the storefront."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Customer rating between 0 and 5."
+        },
+        "reviewCount": {
+          "type": "integer",
+          "description": "Number of customer reviews."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "title",
+        "sku",
+        "brand",
+        "category",
+        "price",
+        "stock",
+        "description",
+        "imageUrl",
+        "deliveryTag",
+        "featured",
+        "active",
+        "rating",
+        "reviewCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with isolated PII shipping details, bounded line items, payment method, and status lifecycle.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^BPK-[0-9A-Z\\-]+$",
+          "description": "Human-readable order reference number."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated customer UID."
+        },
+        "customerEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Customer verified email address (PII)."
+        },
+        "shippingName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Recipient full name (PII)."
+        },
+        "shippingPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s]+$",
+          "description": "Recipient mobile phone number (PII)."
+        },
+        "shippingAddress": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 300,
+          "description": "Street address and area (PII)."
+        },
+        "shippingCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Delivery city in Pakistan (PII)."
+        },
+        "postalCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Optional postal code (PII)."
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": ["express_same_day", "priority_next_day", "standard"],
+          "description": "Chosen delivery speed tier."
+        },
+        "deliveryFee": {
+          "type": "number",
+          "description": "Delivery fee in PKR."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cod", "easypaisa", "jazzcash", "card"],
+          "description": "Selected payment method."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pending", "Awaiting COD", "Paid", "Refunded"],
+          "description": "Payment verification state."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Sum of line item totals in PKR."
+        },
+        "total": {
+          "type": "number",
+          "description": "Final order total in PKR (subtotal + deliveryFee)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"],
+          "description": "Fulfillment lifecycle status."
+        },
+        "trackingNumber": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional courier tracking code."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional delivery instructions."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of up to 20 ordered line items."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "orderNumber",
+        "userId",
+        "customerEmail",
+        "shippingName",
+        "shippingPhone",
+        "shippingAddress",
+        "shippingCity",
+        "deliveryMethod",
+        "deliveryFee",
+        "paymentMethod",
+        "paymentStatus",
+        "subtotal",
+        "total",
+        "status",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer profile containing saved delivery preferences (PII isolated to owner and admin).",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "User full name."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified account email."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Optional saved phone number."
+        },
+        "defaultAddress": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional saved delivery address."
+        },
+        "defaultCity": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional saved city."
+        },
+        "postalCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Optional saved postal code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["displayName", "email", "createdAt", "updatedAt"]
+    },
+    "StoreMeta": {
+      "title": "StoreMeta",
+      "description": "One-time store initialization flag (no PII).",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether starter catalog was seeded."
+        },
+        "productCount": {
+          "type": "integer",
+          "description": "Count of seeded products."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["seeded", "productCount", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Server-managed marker document granting admin privileges by UID.",
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean",
+          "description": "Whether admin privileges are active."
+        }
+      },
+      "required": ["active"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted admin UID registry; client writes forbidden."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable product catalog managed strictly by admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Private customer orders readable by owning customer or admin only."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profile containing PII, strictly owner/admin isolated."
+    },
+    "/storeMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/StoreMeta" },
+      "description": "Store initialization sentinel document."
+    }
+  }
+}

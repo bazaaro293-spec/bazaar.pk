@@ -1,0 +1,6 @@
+{
+  "name": "bazaar.pk",
+  "description": "Modern all-products Pakistani online marketplace with fast nationwide delivery, secure checkout, and an admin dashboard for inventory and order management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
