@@ -1,4 +1,11 @@
-import type { AppView, BlogPost, Category, Product } from '../types';
+import type {
+  AppView,
+  BlogPost,
+  Category,
+  Product,
+  SitePagesMap,
+  StoreSettings,
+} from '../types';
 
 const DEFAULT_IMAGE = '/src/assets/images/hero_lifestyle_monochrome_1797862525794.jpg';
 const DEFAULT_TITLE = 'bazaar.pk – Online Shopping & Fast Delivery in Pakistan';
@@ -74,17 +81,30 @@ export function applyPageSeo(params: {
   selectedCategory: Category | 'All';
   product: Product | null;
   blogPost?: BlogPost | null;
+  sitePages?: SitePagesMap;
+  storeSettings?: StoreSettings;
 }) {
-  const { activeView, selectedCategory, product, blogPost } = params;
+  const { activeView, selectedCategory, product, blogPost, sitePages, storeSettings } = params;
   const origin = window.location.origin;
 
-  let title = DEFAULT_TITLE;
-  let description = DEFAULT_DESC;
+  const homeSeoTitle = sitePages?.home?.seoTitle?.trim();
+  const homeSeoDesc = sitePages?.home?.seoDescription?.trim();
+  const homeSeoKeywords = sitePages?.home?.seoKeywords?.trim();
+  const globalTitle = storeSettings?.defaultSeoTitle?.trim();
+  const globalDesc = storeSettings?.defaultSeoDescription?.trim();
+  const globalKeywords = storeSettings?.defaultSeoKeywords?.trim();
+  const globalOgImage = storeSettings?.ogImageUrl?.trim();
+  const storeEmail = storeSettings?.supportEmail?.trim() || 'support@bazaar.pk';
+
+  let title = homeSeoTitle || globalTitle || DEFAULT_TITLE;
+  let description = homeSeoDesc || globalDesc || DEFAULT_DESC;
   let keywords =
+    homeSeoKeywords ||
+    globalKeywords ||
     'bazaar.pk, online shopping Pakistan, Cash on Delivery, electronics Pakistan, watches, oud perfume, fast delivery Karachi Lahore Islamabad';
   let robots = 'index, follow';
   let ogType = 'website';
-  let ogImage = DEFAULT_IMAGE;
+  let ogImage = globalOgImage || DEFAULT_IMAGE;
   let canonicalUrl = `${origin}/`;
   let schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -93,8 +113,8 @@ export function applyPageSeo(params: {
         '@type': 'OnlineStore',
         name: 'bazaar.pk',
         url: `${origin}/`,
-        description: DEFAULT_DESC,
-        email: 'support@bazaar.pk',
+        description,
+        email: storeEmail,
         areaServed: { '@type': 'Country', name: 'Pakistan' },
         currenciesAccepted: 'PKR',
         paymentAccepted: 'Cash, EasyPaisa, JazzCash, Credit Card',
@@ -119,27 +139,41 @@ export function applyPageSeo(params: {
     robots = 'noindex, nofollow';
     canonicalUrl = `${origin}/?view=orders`;
   } else if (activeView === 'admin') {
-    title = 'Admin Dashboard – bazaar.pk';
-    description = 'Inventory, order, and blog management console for bazaar.pk.';
+    title = 'cPanel & SEO Manager – bazaar.pk';
+    description = 'Inventory, order, page, blog, and SEO control panel for bazaar.pk.';
     robots = 'noindex, nofollow';
     canonicalUrl = `${origin}/?view=admin`;
   } else if (activeView === 'about') {
-    title = 'About Us – bazaar.pk';
+    title = sitePages?.about?.seoTitle?.trim() || 'About Us – bazaar.pk';
     description =
+      sitePages?.about?.seoDescription?.trim() ||
       'Learn about bazaar.pk — our story, quality promise, fast Pakistan-wide delivery, and Cash on Delivery shopping experience.';
-    keywords = 'about bazaar.pk, Pakistan online store, trusted shopping Pakistan';
+    keywords =
+      sitePages?.about?.seoKeywords?.trim() ||
+      globalKeywords ||
+      'about bazaar.pk, Pakistan online store, trusted shopping Pakistan';
     canonicalUrl = `${origin}/?view=about`;
   } else if (activeView === 'policy') {
-    title = 'Privacy & Store Policy – bazaar.pk';
+    title =
+      sitePages?.policy?.seoTitle?.trim() || 'Privacy & Store Policy – bazaar.pk';
     description =
+      sitePages?.policy?.seoDescription?.trim() ||
       'Read bazaar.pk’s privacy, shipping, payment, and order cancellation terms for shoppers across Pakistan.';
-    keywords = 'bazaar.pk privacy policy, store policy Pakistan, shipping terms';
+    keywords =
+      sitePages?.policy?.seoKeywords?.trim() ||
+      globalKeywords ||
+      'bazaar.pk privacy policy, store policy Pakistan, shipping terms';
     canonicalUrl = `${origin}/?view=policy`;
   } else if (activeView === 'returns') {
-    title = '7-Day Return & Refund Policy – bazaar.pk';
+    title =
+      sitePages?.returns?.seoTitle?.trim() ||
+      '7-Day Return & Refund Policy – bazaar.pk';
     description =
+      sitePages?.returns?.seoDescription?.trim() ||
       'Read bazaar.pk’s 7-day return, exchange, and refund policy for Cash on Delivery and online orders across Pakistan.';
     keywords =
+      sitePages?.returns?.seoKeywords?.trim() ||
+      globalKeywords ||
       'bazaar.pk return policy, refund policy Pakistan, Cash on Delivery returns, 7-day exchange policy';
     canonicalUrl = `${origin}/?view=returns`;
     schema = {
@@ -230,9 +264,15 @@ export function applyPageSeo(params: {
     };
   } else if (product) {
     const trimmedDesc = product.description.slice(0, 120).trim();
-    title = `${product.title} – Rs. ${Math.round(product.price).toLocaleString('en-PK')} | bazaar.pk`;
-    description = `${product.brand} ${product.title} in Pakistan. ${trimmedDesc}. ${product.deliveryTag} & Cash on Delivery.`;
-    keywords = `${product.title}, ${product.brand}, ${product.category} Pakistan, buy ${product.title} online, ${product.sku}, bazaar.pk`;
+    title =
+      product.seoTitle?.trim() ||
+      `${product.title} – Rs. ${Math.round(product.price).toLocaleString('en-PK')} | bazaar.pk`;
+    description =
+      product.seoDescription?.trim() ||
+      `${product.brand} ${product.title} in Pakistan. ${trimmedDesc}. ${product.deliveryTag} & Cash on Delivery.`;
+    keywords =
+      product.seoKeywords?.trim() ||
+      `${product.title}, ${product.brand}, ${product.category} Pakistan, buy ${product.title} online, ${product.sku}, bazaar.pk`;
     ogType = 'product';
     if (product.imageUrl) {
       ogImage = product.imageUrl;
@@ -248,7 +288,7 @@ export function applyPageSeo(params: {
           '@type': 'Product',
           name: product.title,
           sku: product.sku,
-          description: product.description,
+          description,
           brand: { '@type': 'Brand', name: product.brand },
           category: product.category,
           image: absoluteImg,

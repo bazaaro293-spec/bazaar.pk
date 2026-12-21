@@ -72,7 +72,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'title', 'sku', 'brand', 'category', 'price', 'compareAtPrice',
           'stock', 'description', 'imageUrl', 'visualKey', 'deliveryTag',
-          'featured', 'active', 'rating', 'reviewCount', 'createdAt', 'updatedAt'
+          'featured', 'active', 'rating', 'reviewCount',
+          'seoTitle', 'seoDescription', 'seoKeywords',
+          'createdAt', 'updatedAt'
         ])
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
         && data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 40 && data.sku.matches('^[A-Z0-9\\-]+$')
@@ -89,6 +91,9 @@ service cloud.firestore {
         && data.active is bool
         && data.rating is number && data.rating >= 0 && data.rating <= 5
         && data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 1000000
+        && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 120))
+        && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
+        && (!('seoKeywords' in data) || (data.seoKeywords is string && data.seoKeywords.size() <= 300))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -191,10 +196,18 @@ service cloud.firestore {
 
     function isValidStoreSettings(data) {
       return data.keys().hasAll(['whatsappNumber', 'supportPhone', 'supportEmail', 'updatedAt'])
-        && data.keys().hasOnly(['whatsappNumber', 'supportPhone', 'supportEmail', 'updatedAt'])
+        && data.keys().hasOnly([
+          'whatsappNumber', 'supportPhone', 'supportEmail',
+          'defaultSeoTitle', 'defaultSeoDescription', 'defaultSeoKeywords', 'ogImageUrl',
+          'updatedAt'
+        ])
         && data.whatsappNumber is string && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9+\\-\\s]*$')
         && data.supportPhone is string && data.supportPhone.size() <= 24 && data.supportPhone.matches('^[0-9+\\-\\s]*$')
         && data.supportEmail is string && data.supportEmail.size() <= 120
+        && (!('defaultSeoTitle' in data) || (data.defaultSeoTitle is string && data.defaultSeoTitle.size() <= 120))
+        && (!('defaultSeoDescription' in data) || (data.defaultSeoDescription is string && data.defaultSeoDescription.size() <= 320))
+        && (!('defaultSeoKeywords' in data) || (data.defaultSeoKeywords is string && data.defaultSeoKeywords.size() <= 300))
+        && (!('ogImageUrl' in data) || (data.ogImageUrl is string && data.ogImageUrl.size() <= 300))
         && data.updatedAt is timestamp;
     }
 
@@ -204,12 +217,19 @@ service cloud.firestore {
 
     function isValidSitePage(data) {
       return data.keys().hasAll(['title', 'subtitle', 'badge', 'ctaLabel', 'body', 'updatedAt'])
-        && data.keys().hasOnly(['title', 'subtitle', 'badge', 'ctaLabel', 'body', 'updatedAt'])
+        && data.keys().hasOnly([
+          'title', 'subtitle', 'badge', 'ctaLabel', 'body',
+          'seoTitle', 'seoDescription', 'seoKeywords',
+          'updatedAt'
+        ])
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
         && data.subtitle is string && data.subtitle.size() <= 400
         && data.badge is string && data.badge.size() <= 120
         && data.ctaLabel is string && data.ctaLabel.size() <= 60
         && data.body is string && data.body.size() <= 10000
+        && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 120))
+        && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
+        && (!('seoKeywords' in data) || (data.seoKeywords is string && data.seoKeywords.size() <= 300))
         && data.updatedAt is timestamp;
     }
 
@@ -242,7 +262,9 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'sku', 'brand', 'category', 'price', 'compareAtPrice',
           'stock', 'description', 'imageUrl', 'visualKey', 'deliveryTag',
-          'featured', 'active', 'rating', 'reviewCount', 'updatedAt'
+          'featured', 'active', 'rating', 'reviewCount',
+          'seoTitle', 'seoDescription', 'seoKeywords',
+          'updatedAt'
         ]);
       allow delete: if isVerifiedUser() && isValidId(productId) && isAdmin();
     }

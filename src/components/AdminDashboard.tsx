@@ -6,6 +6,7 @@ import {
   Database,
   ExternalLink,
   FileText,
+  Globe,
   LayoutDashboard,
   MessageCircle,
   Minus,
@@ -60,11 +61,13 @@ import {
 import { ProductVisual } from './ProductVisual';
 import { ProductFormModal } from './ProductFormModal';
 import { BlogFormModal } from './BlogFormModal';
+import { SeoManagerPanel } from './SeoManagerPanel';
 
 export type AdminTab =
   | 'overview'
   | 'inventory'
   | 'orders'
+  | 'seo'
   | 'blog'
   | 'pages'
   | 'settings';
@@ -433,6 +436,7 @@ export function AdminDashboard({
       const cleanedEmail =
         draftSupportEmail.trim().slice(0, 120) || 'support@bazaar.pk';
       await saveStoreSettings({
+        ...storeSettings,
         whatsappNumber: cleanedWa,
         supportPhone: cleanedPhone,
         supportEmail: cleanedEmail,
@@ -498,6 +502,8 @@ export function AdminDashboard({
       ? 'Overview'
       : tab === 'inventory'
       ? 'Inventory'
+      : tab === 'seo'
+      ? 'SEO Manager'
       : tab === 'blog'
       ? 'Blog & SEO'
       : tab === 'pages'
@@ -511,7 +517,7 @@ export function AdminDashboard({
       {/* Sidebar */}
       <aside className="lg:w-[248px] shrink-0 bg-surface border-b lg:border-b-0 lg:border-r border-border-hairline p-4 lg:p-5 flex lg:flex-col gap-2 overflow-x-auto">
         <p className="hidden lg:block text-xs font-semibold text-ink-muted uppercase tracking-wide px-3 mb-2">
-          bazaar.pk Console
+          bazaar.pk cPanel
         </p>
 
         {(
@@ -519,6 +525,7 @@ export function AdminDashboard({
             { id: 'overview', label: 'Overview', icon: LayoutDashboard },
             { id: 'inventory', label: 'Inventory', icon: Boxes },
             { id: 'orders', label: 'Orders', icon: ClipboardList },
+            { id: 'seo', label: 'SEO Manager', icon: Globe },
             { id: 'blog', label: 'Blog', icon: BookOpen },
             { id: 'pages', label: 'Pages', icon: FileText },
             { id: 'settings', label: 'Settings', icon: Settings },
@@ -573,7 +580,7 @@ export function AdminDashboard({
         {/* Contextual Top Bar */}
         <div className="bg-surface border-b border-border-hairline px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="text-sm">
-            <span className="text-ink-muted">Admin</span>
+            <span className="text-ink-muted">cPanel</span>
             <span className="mx-2 text-border-hairline">/</span>
             <span className="font-semibold text-ink">{tabTitle}</span>
           </div>
@@ -581,6 +588,7 @@ export function AdminDashboard({
           <div className="flex items-center gap-2.5">
             {tab !== 'blog' &&
               tab !== 'pages' &&
+              tab !== 'seo' &&
               tab !== 'settings' &&
               isPreviewCatalog &&
               !hasSeededMeta && (
@@ -619,7 +627,7 @@ export function AdminDashboard({
                 <Plus className="w-3.5 h-3.5" />
                 New article
               </button>
-            ) : tab !== 'settings' && tab !== 'pages' ? (
+            ) : tab !== 'settings' && tab !== 'pages' && tab !== 'seo' ? (
               <button
                 type="button"
                 onClick={() => setEditingProduct(null)}
@@ -1409,6 +1417,79 @@ export function AdminDashboard({
                   />
                 </div>
 
+                {/* Inline Page SEO Block */}
+                <div className="pt-5 border-t border-border-hairline space-y-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink">
+                      Page SEO Settings
+                    </p>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      Optional custom meta title, description, and keywords for
+                      Google search.
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="page-seo-title"
+                      className="block text-xs font-medium text-ink-muted mb-1.5"
+                    >
+                      SEO Meta Title ({(draftPage.seoTitle ?? '').length}/60 recommended)
+                    </label>
+                    <input
+                      id="page-seo-title"
+                      type="text"
+                      maxLength={MAX_LENGTHS.seoTitle}
+                      value={draftPage.seoTitle ?? ''}
+                      onChange={(e) =>
+                        setDraftPage((p) => ({ ...p, seoTitle: e.target.value }))
+                      }
+                      className="w-full h-10 px-3.5 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="page-seo-desc"
+                      className="block text-xs font-medium text-ink-muted mb-1.5"
+                    >
+                      SEO Meta Description ({(draftPage.seoDescription ?? '').length}/160 recommended)
+                    </label>
+                    <textarea
+                      id="page-seo-desc"
+                      rows={2}
+                      maxLength={MAX_LENGTHS.seoDescription}
+                      value={draftPage.seoDescription ?? ''}
+                      onChange={(e) =>
+                        setDraftPage((p) => ({
+                          ...p,
+                          seoDescription: e.target.value,
+                        }))
+                      }
+                      className="w-full p-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="page-seo-keywords"
+                      className="block text-xs font-medium text-ink-muted mb-1.5"
+                    >
+                      SEO Keywords (comma-separated)
+                    </label>
+                    <input
+                      id="page-seo-keywords"
+                      type="text"
+                      maxLength={MAX_LENGTHS.seoKeywords}
+                      value={draftPage.seoKeywords ?? ''}
+                      onChange={(e) =>
+                        setDraftPage((p) => ({
+                          ...p,
+                          seoKeywords: e.target.value,
+                        }))
+                      }
+                      className="w-full h-10 px-3.5 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                    />
+                  </div>
+                </div>
+
                 <div className="pt-4 border-t border-border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <p className="text-xs text-ink-muted">
                     Saved directly to Firestore ({draftPage.body.length}/
@@ -1424,6 +1505,23 @@ export function AdminDashboard({
                 </div>
               </form>
             </section>
+          )}
+
+          {/* SEO MANAGER TAB */}
+          {tab === 'seo' && (
+            <SeoManagerPanel
+              products={products}
+              blogPosts={blogPosts}
+              sitePages={sitePages}
+              storeSettings={storeSettings}
+              isPreviewCatalog={isPreviewCatalog}
+              onProductsChanged={onProductsChanged}
+              onPagesChanged={onPagesChanged}
+              onSettingsChanged={onSettingsChanged}
+              onOpenBlogTab={() => setTab('blog')}
+              onNotice={showNotice}
+              onError={setError}
+            />
           )}
 
           {/* SETTINGS TAB */}

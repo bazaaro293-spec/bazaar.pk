@@ -78,6 +78,21 @@
           "type": "integer",
           "description": "Number of customer reviews."
         },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional custom SEO meta title for the product page."
+        },
+        "seoDescription": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "Optional custom SEO meta description for the product page."
+        },
+        "seoKeywords": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional comma-separated SEO keywords for the product."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -428,6 +443,26 @@
           "maxLength": 120,
           "description": "Public customer support email address."
         },
+        "defaultSeoTitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional global default SEO title for the storefront."
+        },
+        "defaultSeoDescription": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "Optional global default SEO meta description."
+        },
+        "defaultSeoKeywords": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional global default comma-separated SEO keywords."
+        },
+        "ogImageUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional default OpenGraph/social share image URL or path."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
@@ -466,6 +501,21 @@
           "type": "string",
           "maxLength": 10000,
           "description": "Main editable body content paragraphs."
+        },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional custom SEO meta title for this page."
+        },
+        "seoDescription": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "Optional custom SEO meta description for this page."
+        },
+        "seoKeywords": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional comma-separated SEO keywords for this page."
         },
         "updatedAt": {
           "type": "string",

@@ -98,6 +98,21 @@ function sanitizeProductPayload(input: ProductInput) {
   if (input.visualKey && input.visualKey.trim().length > 0) {
     payload.visualKey = clampString(input.visualKey, MAX_LENGTHS.visualKey);
   }
+  if (input.seoTitle !== undefined) {
+    payload.seoTitle = clampString(input.seoTitle, MAX_LENGTHS.seoTitle);
+  }
+  if (input.seoDescription !== undefined) {
+    payload.seoDescription = clampString(
+      input.seoDescription,
+      MAX_LENGTHS.seoDescription
+    );
+  }
+  if (input.seoKeywords !== undefined) {
+    payload.seoKeywords = clampString(
+      input.seoKeywords,
+      MAX_LENGTHS.seoKeywords
+    );
+  }
 
   return payload;
 }
@@ -174,6 +189,26 @@ export async function updateProductStock(
   try {
     await updateDoc(doc(db, 'products', productId), {
       stock: clamped,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateProductSeo(
+  productId: string,
+  seo: { seoTitle: string; seoDescription: string; seoKeywords: string }
+): Promise<void> {
+  const path = `products/${productId}`;
+  try {
+    await updateDoc(doc(db, 'products', productId), {
+      seoTitle: clampString(seo.seoTitle || '', MAX_LENGTHS.seoTitle),
+      seoDescription: clampString(
+        seo.seoDescription || '',
+        MAX_LENGTHS.seoDescription
+      ),
+      seoKeywords: clampString(seo.seoKeywords || '', MAX_LENGTHS.seoKeywords),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -645,6 +680,10 @@ export async function fetchStoreSettings(): Promise<StoreSettings> {
       whatsappNumber: data.whatsappNumber ?? '',
       supportPhone: data.supportPhone ?? '',
       supportEmail: data.supportEmail || DEFAULT_STORE_SETTINGS.supportEmail,
+      defaultSeoTitle: data.defaultSeoTitle ?? '',
+      defaultSeoDescription: data.defaultSeoDescription ?? '',
+      defaultSeoKeywords: data.defaultSeoKeywords ?? '',
+      ogImageUrl: data.ogImageUrl ?? '',
     };
   } catch {
     return DEFAULT_STORE_SETTINGS;
@@ -663,6 +702,19 @@ export async function saveStoreSettings(settings: StoreSettings): Promise<void> 
         settings.supportEmail || DEFAULT_STORE_SETTINGS.supportEmail,
         120
       ),
+      defaultSeoTitle: clampString(
+        settings.defaultSeoTitle || '',
+        MAX_LENGTHS.seoTitle
+      ),
+      defaultSeoDescription: clampString(
+        settings.defaultSeoDescription || '',
+        MAX_LENGTHS.seoDescription
+      ),
+      defaultSeoKeywords: clampString(
+        settings.defaultSeoKeywords || '',
+        MAX_LENGTHS.seoKeywords
+      ),
+      ogImageUrl: clampString(settings.ogImageUrl || '', MAX_LENGTHS.imageUrl),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -691,6 +743,9 @@ export async function fetchAllSitePages(): Promise<SitePagesMap> {
           badge: data.badge ?? DEFAULT_SITE_PAGES[pageId].badge,
           ctaLabel: data.ctaLabel ?? DEFAULT_SITE_PAGES[pageId].ctaLabel,
           body: data.body ?? DEFAULT_SITE_PAGES[pageId].body,
+          seoTitle: data.seoTitle ?? '',
+          seoDescription: data.seoDescription ?? '',
+          seoKeywords: data.seoKeywords ?? '',
         };
       } catch {
         // Gracefully fall back to default copy if doc is missing or offline
@@ -716,6 +771,15 @@ export async function saveSitePage(
       badge: clampString(content.badge || '', MAX_LENGTHS.pageBadge),
       ctaLabel: clampString(content.ctaLabel || '', MAX_LENGTHS.pageCta),
       body: clampString(content.body || '', MAX_LENGTHS.pageBody),
+      seoTitle: clampString(content.seoTitle || '', MAX_LENGTHS.seoTitle),
+      seoDescription: clampString(
+        content.seoDescription || '',
+        MAX_LENGTHS.seoDescription
+      ),
+      seoKeywords: clampString(
+        content.seoKeywords || '',
+        MAX_LENGTHS.seoKeywords
+      ),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

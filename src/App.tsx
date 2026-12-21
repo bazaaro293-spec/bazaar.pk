@@ -245,6 +245,8 @@ function BazaarApp() {
       selectedCategory,
       product: detailProduct,
       blogPost: activeBlogPost,
+      sitePages,
+      storeSettings,
     });
 
     if (catalogLoading || initialProductId || blogLoading || initialBlogSlug) {
@@ -280,6 +282,8 @@ function BazaarApp() {
     selectedCategory,
     detailProduct,
     activeBlogPost,
+    sitePages,
+    storeSettings,
     catalogLoading,
     initialProductId,
     blogLoading,

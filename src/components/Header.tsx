@@ -108,7 +108,7 @@ export function Header({
                   : 'border-transparent hover:text-ink'
               }`}
             >
-              Admin
+              cPanel
             </button>
           )}
           {user ? (

@@ -88,6 +88,9 @@ export const MAX_LENGTHS = {
   pageBadge: 120,
   pageCta: 60,
   pageBody: 10000,
+  seoTitle: 120,
+  seoDescription: 320,
+  seoKeywords: 300,
 } as const;
 
 export const PATTERNS = {
@@ -192,6 +195,9 @@ export interface Product {
   active: boolean;
   rating: number;
   reviewCount: number;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
   createdAt?: Timestamp | Date | null;
   updatedAt?: Timestamp | Date | null;
   isPreview?: boolean;
@@ -213,6 +219,9 @@ export interface ProductInput {
   active: boolean;
   rating: number;
   reviewCount: number;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
 }
 
 export interface OrderItem {
@@ -299,12 +308,20 @@ export interface StoreSettings {
   whatsappNumber: string;
   supportPhone: string;
   supportEmail: string;
+  defaultSeoTitle?: string;
+  defaultSeoDescription?: string;
+  defaultSeoKeywords?: string;
+  ogImageUrl?: string;
 }
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   whatsappNumber: '',
   supportPhone: '',
   supportEmail: 'support@bazaar.pk',
+  defaultSeoTitle: '',
+  defaultSeoDescription: '',
+  defaultSeoKeywords: '',
+  ogImageUrl: '',
 };
 
 export function normalizeWhatsAppDigits(raw: string): string {
@@ -330,6 +347,9 @@ export interface SitePageContent {
   badge: string;
   ctaLabel: string;
   body: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
 }
 
 export type SitePagesMap = Record<SitePageId, SitePageContent>;

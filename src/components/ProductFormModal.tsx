@@ -47,6 +47,11 @@ export function ProductFormModal({
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? '');
   const [visualKey, setVisualKey] = useState(product?.visualKey ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
+  const [seoTitle, setSeoTitle] = useState(product?.seoTitle ?? '');
+  const [seoDescription, setSeoDescription] = useState(
+    product?.seoDescription ?? ''
+  );
+  const [seoKeywords, setSeoKeywords] = useState(product?.seoKeywords ?? '');
   const [featured, setFeatured] = useState(product?.featured ?? false);
   const [active, setActive] = useState(product?.active ?? true);
   const [saving, setSaving] = useState(false);
@@ -108,6 +113,9 @@ export function ProductFormModal({
           active,
           rating: product?.rating ?? 4.8,
           reviewCount: product?.reviewCount ?? 1,
+          seoTitle: seoTitle.trim(),
+          seoDescription: seoDescription.trim(),
+          seoKeywords: seoKeywords.trim(),
         },
         product?.isPreview ? undefined : product?.id
       );
@@ -318,6 +326,58 @@ export function ProductFormModal({
                 placeholder="Write product specifications, materials, and warranty details..."
                 className="w-full p-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none resize-y"
               />
+            </div>
+
+            {/* Product SEO Section */}
+            <div className="sm:col-span-2 pt-4 border-t border-border-hairline space-y-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink">
+                  Search Engine Optimization (SEO)
+                </p>
+                <p className="text-xs text-ink-muted mt-0.5">
+                  Optional. Customize how this product appears on Google. Leave
+                  blank for automatic SEO.
+                </p>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-muted mb-1.5">
+                  SEO Meta Title ({seoTitle.length}/60 recommended)
+                </label>
+                <input
+                  type="text"
+                  maxLength={MAX_LENGTHS.seoTitle}
+                  value={seoTitle}
+                  onChange={(e) => setSeoTitle(e.target.value)}
+                  placeholder="e.g. Buy Wireless ANC Headphones in Pakistan | bazaar.pk"
+                  className="w-full h-10 px-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-muted mb-1.5">
+                  SEO Meta Description ({seoDescription.length}/160 recommended)
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={MAX_LENGTHS.seoDescription}
+                  value={seoDescription}
+                  onChange={(e) => setSeoDescription(e.target.value)}
+                  placeholder="Concise summary with price, delivery speed, and Cash on Delivery..."
+                  className="w-full p-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none resize-y"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-muted mb-1.5">
+                  SEO Keywords (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  maxLength={MAX_LENGTHS.seoKeywords}
+                  value={seoKeywords}
+                  onChange={(e) => setSeoKeywords(e.target.value)}
+                  placeholder="headphones Pakistan, wireless ANC, bazaar.pk"
+                  className="w-full h-10 px-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                />
+              </div>
             </div>
 
             <div className="sm:col-span-2 flex flex-wrap gap-6 pt-1">
