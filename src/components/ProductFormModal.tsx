@@ -326,7 +326,7 @@ export function ProductFormModal({
                   type="checkbox"
                   checked={active}
                   onChange={(e) => setActive(e.target.checked)}
-                  className="w-4 h-4 accent-[#0c5b42]"
+                  className="w-4 h-4 accent-[#0a0a0a]"
                 />
                 Visible on storefront
               </label>
@@ -335,7 +335,7 @@ export function ProductFormModal({
                   type="checkbox"
                   checked={featured}
                   onChange={(e) => setFeatured(e.target.checked)}
-                  className="w-4 h-4 accent-[#0c5b42]"
+                  className="w-4 h-4 accent-[#0a0a0a]"
                 />
                 Featured item
               </label>

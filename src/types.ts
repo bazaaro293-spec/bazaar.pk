@@ -83,6 +83,11 @@ export const MAX_LENGTHS = {
   blogContent: 12000,
   blogKeywords: 250,
   blogAuthor: 60,
+  pageTitle: 160,
+  pageSubtitle: 400,
+  pageBadge: 120,
+  pageCta: 60,
+  pageBody: 10000,
 } as const;
 
 export const PATTERNS = {
@@ -317,7 +322,19 @@ export function buildWhatsAppUrl(phoneRaw: string, message: string): string | nu
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
-export type AppView = 'store' | 'blog' | 'orders' | 'returns' | 'admin';
+export type SitePageId = 'home' | 'about' | 'policy' | 'returns';
+
+export interface SitePageContent {
+  title: string;
+  subtitle: string;
+  badge: string;
+  ctaLabel: string;
+  body: string;
+}
+
+export type SitePagesMap = Record<SitePageId, SitePageContent>;
+
+export type AppView = 'store' | 'blog' | 'about' | 'policy' | 'returns' | 'orders' | 'admin';
 
 export function formatPKR(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;

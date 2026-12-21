@@ -29,12 +29,16 @@ import {
   type PaymentStatus,
   type Product,
   type ProductInput,
+  type SitePageContent,
+  type SitePageId,
+  type SitePagesMap,
   type StoreSettings,
   type UserProfile,
 } from '../types';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { STARTER_PRODUCTS } from './starterCatalog';
 import { STARTER_BLOG_POSTS } from './starterBlog';
+import { DEFAULT_SITE_PAGES } from './defaultSitePages';
 
 function clampString(value: string, maxLen: number): string {
   return value.trim().slice(0, maxLen);
@@ -659,6 +663,59 @@ export async function saveStoreSettings(settings: StoreSettings): Promise<void> 
         settings.supportEmail || DEFAULT_STORE_SETTINGS.supportEmail,
         120
       ),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+const SITE_PAGE_IDS: SitePageId[] = ['home', 'about', 'policy', 'returns'];
+
+export async function fetchAllSitePages(): Promise<SitePagesMap> {
+  const result: SitePagesMap = {
+    home: { ...DEFAULT_SITE_PAGES.home },
+    about: { ...DEFAULT_SITE_PAGES.about },
+    policy: { ...DEFAULT_SITE_PAGES.policy },
+    returns: { ...DEFAULT_SITE_PAGES.returns },
+  };
+  await Promise.all(
+    SITE_PAGE_IDS.map(async (pageId) => {
+      try {
+        const snap = await getDoc(doc(db, 'sitePages', pageId));
+        if (!snap.exists()) return;
+        const data = snap.data() as Partial<SitePageContent>;
+        result[pageId] = {
+          title: data.title?.trim() || DEFAULT_SITE_PAGES[pageId].title,
+          subtitle: data.subtitle ?? DEFAULT_SITE_PAGES[pageId].subtitle,
+          badge: data.badge ?? DEFAULT_SITE_PAGES[pageId].badge,
+          ctaLabel: data.ctaLabel ?? DEFAULT_SITE_PAGES[pageId].ctaLabel,
+          body: data.body ?? DEFAULT_SITE_PAGES[pageId].body,
+        };
+      } catch {
+        // Gracefully fall back to default copy if doc is missing or offline
+      }
+    })
+  );
+  return result;
+}
+
+export async function saveSitePage(
+  pageId: SitePageId,
+  content: SitePageContent
+): Promise<void> {
+  const path = `sitePages/${pageId}`;
+  const title = clampString(
+    content.title || DEFAULT_SITE_PAGES[pageId].title,
+    MAX_LENGTHS.pageTitle
+  );
+  try {
+    await setDoc(doc(db, 'sitePages', pageId), {
+      title: title.length >= 2 ? title : DEFAULT_SITE_PAGES[pageId].title,
+      subtitle: clampString(content.subtitle || '', MAX_LENGTHS.pageSubtitle),
+      badge: clampString(content.badge || '', MAX_LENGTHS.pageBadge),
+      ctaLabel: clampString(content.ctaLabel || '', MAX_LENGTHS.pageCta),
+      body: clampString(content.body || '', MAX_LENGTHS.pageBody),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

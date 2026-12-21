@@ -487,7 +487,7 @@ export function CheckoutModal({
                       type="checkbox"
                       checked={saveAddress}
                       onChange={(e) => setSaveAddress(e.target.checked)}
-                      className="w-4 h-4 accent-[#0c5b42]"
+                      className="w-4 h-4 accent-[#0a0a0a]"
                     />
                     Save this address for faster checkout next time
                   </label>
@@ -521,7 +521,7 @@ export function CheckoutModal({
                             name="deliveryMethod"
                             checked={active}
                             onChange={() => setDeliveryMethod(opt.id)}
-                            className="mt-1 accent-[#0c5b42]"
+                            className="mt-1 accent-[#0a0a0a]"
                           />
                           <div>
                             <p className="text-sm font-semibold text-ink">
@@ -566,7 +566,7 @@ export function CheckoutModal({
                           name="paymentMethod"
                           checked={active}
                           onChange={() => setPaymentMethod(opt.id)}
-                          className="mt-1 accent-[#0c5b42]"
+                          className="mt-1 accent-[#0a0a0a]"
                         />
                         <div>
                           <p className="text-sm font-semibold text-ink">

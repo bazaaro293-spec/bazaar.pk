@@ -10,7 +10,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, X } from 'lucide-react';
 import {
   buildWhatsAppUrl,
   CATEGORIES,
@@ -21,11 +21,14 @@ import {
   type Category,
   type Order,
   type Product,
+  type SitePageId,
+  type SitePagesMap,
   type StoreSettings,
 } from './types';
 import { auth, googleProvider } from './lib/firebase';
 import {
   checkIsAdmin,
+  fetchAllSitePages,
   fetchBlogPosts,
   fetchProducts,
   fetchStoreSettings,
@@ -33,17 +36,21 @@ import {
 import { applyPageSeo } from './lib/seo';
 import { PREVIEW_PRODUCTS } from './lib/starterCatalog';
 import { PREVIEW_BLOG_POSTS } from './lib/starterBlog';
+import { DEFAULT_SITE_PAGES } from './lib/defaultSitePages';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { CatalogSection } from './components/CatalogSection';
+import { BrandPromiseSection } from './components/BrandPromiseSection';
 import { BlogView } from './components/BlogView';
+import { AboutUsView } from './components/AboutUsView';
+import { PolicyView } from './components/PolicyView';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
 import { OrdersView } from './components/OrdersView';
 import { ReturnsPolicyView } from './components/ReturnsPolicyView';
-import { AdminDashboard } from './components/AdminDashboard';
+import { AdminDashboard, type AdminTab } from './components/AdminDashboard';
 import { Footer } from './components/Footer';
 
 const CART_STORAGE_KEY = 'bazaar_pk_cart_v1';
@@ -82,9 +89,19 @@ function BazaarApp() {
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
+  const [promoVisible, setPromoVisible] = useState(true);
   const [storeSettings, setStoreSettings] = useState<StoreSettings>(
     DEFAULT_STORE_SETTINGS
   );
+  const [sitePages, setSitePages] = useState<SitePagesMap>(DEFAULT_SITE_PAGES);
+  const [adminInitialTab, setAdminInitialTab] = useState<AdminTab | undefined>(
+    undefined
+  );
+  const [adminInitialPageId, setAdminInitialPageId] = useState<
+    SitePageId | undefined
+  >(undefined);
+  const [adminInitialProduct, setAdminInitialProduct] =
+    useState<Product | null>(null);
 
   const loadCatalog = useCallback(async () => {
     setCatalogLoading(true);
@@ -129,10 +146,16 @@ function BazaarApp() {
     setStoreSettings(next);
   }, []);
 
+  const loadPages = useCallback(async () => {
+    const next = await fetchAllSitePages();
+    setSitePages(next);
+  }, []);
+
   useEffect(() => {
     void loadCatalog();
     void loadSettings();
-  }, [loadCatalog, loadSettings]);
+    void loadPages();
+  }, [loadCatalog, loadSettings, loadPages]);
 
   useEffect(() => {
     void loadBlog(isAdmin);
@@ -188,6 +211,10 @@ function BazaarApp() {
     const view = params.get('view');
     if (view === 'orders') {
       setActiveView('orders');
+    } else if (view === 'about') {
+      setActiveView('about');
+    } else if (view === 'policy') {
+      setActiveView('policy');
     } else if (view === 'returns') {
       setActiveView('returns');
     } else if (view === 'blog' || params.get('blog')) {
@@ -227,6 +254,10 @@ function BazaarApp() {
     const params = new URLSearchParams();
     if (activeView === 'orders') {
       params.set('view', 'orders');
+    } else if (activeView === 'about') {
+      params.set('view', 'about');
+    } else if (activeView === 'policy') {
+      params.set('view', 'policy');
     } else if (activeView === 'returns') {
       params.set('view', 'returns');
     } else if (activeView === 'admin') {
@@ -324,8 +355,40 @@ function BazaarApp() {
     }, 30);
   };
 
+  const handleJumpEditPage = (pageId: SitePageId) => {
+    setAdminInitialTab('pages');
+    setAdminInitialPageId(pageId);
+    setAdminInitialProduct(null);
+    setActiveView('admin');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleJumpEditProduct = (product: Product) => {
+    setAdminInitialTab('inventory');
+    setAdminInitialPageId(undefined);
+    setAdminInitialProduct(product);
+    setActiveView('admin');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
+      {activeView !== 'admin' && promoVisible && sitePages.home.badge && (
+        <div className="bg-emerald-brand text-white text-[11px] sm:text-xs font-medium relative">
+          <div className="max-w-[1240px] mx-auto px-9 py-1.5 text-center truncate">
+            {sitePages.home.badge}
+          </div>
+          <button
+            type="button"
+            onClick={() => setPromoVisible(false)}
+            aria-label="Dismiss announcement"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-white/80 hover:text-white cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       <Header
         activeView={activeView}
         isAdmin={isAdmin}
@@ -348,6 +411,7 @@ function BazaarApp() {
       {activeView === 'store' && (
         <main className="flex-1">
           <HeroSection
+            homePage={sitePages.home}
             onExploreCatalog={handleExploreCatalog}
             onTrackOrders={() => {
               setActiveView('orders');
@@ -360,16 +424,59 @@ function BazaarApp() {
             isPreviewCatalog={isPreviewCatalog}
             isAdmin={isAdmin}
             onOpenAdmin={() => setActiveView('admin')}
+            onEditHome={() => handleJumpEditPage('home')}
           />
           <CatalogSection
             products={products}
             loading={catalogLoading}
             selectedCategory={selectedCategory}
+            isAdmin={isAdmin}
             onSelectCategory={setSelectedCategory}
             onViewProduct={setDetailProduct}
             onAddToCart={(p) => handleAddToCart(p, 1)}
+            onBuyNow={(p) => handleBuyNow(p, 1)}
+            onEditProduct={handleJumpEditProduct}
+          />
+          <BrandPromiseSection
+            homePage={sitePages.home}
+            whatsappNumber={storeSettings.whatsappNumber}
+            onNavigate={(view) => {
+              setActiveView(view);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onSelectCategory={setSelectedCategory}
           />
         </main>
+      )}
+
+      {activeView === 'about' && (
+        <AboutUsView
+          content={sitePages.about}
+          storeSettings={storeSettings}
+          isAdmin={isAdmin}
+          onBackToStore={() => {
+            setActiveView('store');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onEditInAdmin={() => handleJumpEditPage('about')}
+        />
+      )}
+
+      {activeView === 'policy' && (
+        <PolicyView
+          content={sitePages.policy}
+          storeSettings={storeSettings}
+          isAdmin={isAdmin}
+          onBackToStore={() => {
+            setActiveView('store');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenReturns={() => {
+            setActiveView('returns');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onEditInAdmin={() => handleJumpEditPage('policy')}
+        />
       )}
 
       {activeView === 'blog' && (
@@ -400,6 +507,9 @@ function BazaarApp() {
 
       {activeView === 'returns' && (
         <ReturnsPolicyView
+          content={sitePages.returns}
+          storeSettings={storeSettings}
+          isAdmin={isAdmin}
           onBackToStore={() => {
             setActiveView('store');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -408,6 +518,7 @@ function BazaarApp() {
             setActiveView('orders');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
+          onEditInAdmin={() => handleJumpEditPage('returns')}
         />
       )}
 
@@ -429,11 +540,21 @@ function BazaarApp() {
           products={products}
           blogPosts={blogPosts}
           storeSettings={storeSettings}
+          sitePages={sitePages}
           isPreviewCatalog={isPreviewCatalog}
           isPreviewBlog={isPreviewBlog}
+          initialTab={adminInitialTab}
+          initialPageId={adminInitialPageId}
+          initialEditProduct={adminInitialProduct}
+          onConsumeInitialAction={() => {
+            setAdminInitialTab(undefined);
+            setAdminInitialPageId(undefined);
+            setAdminInitialProduct(null);
+          }}
           onProductsChanged={loadCatalog}
           onBlogChanged={() => loadBlog(true)}
           onSettingsChanged={loadSettings}
+          onPagesChanged={loadPages}
           onBackToStore={() => {
             setActiveView('store');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -458,7 +579,7 @@ function BazaarApp() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with bazaar.pk on WhatsApp"
-          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 px-4 h-11 rounded-full bg-emerald-brand text-white text-sm font-medium border border-emerald-brand-hover hover:bg-emerald-brand-hover transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand focus-visible:ring-offset-2"
+          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 px-4 h-11 rounded-full bg-emerald-brand text-white text-sm font-semibold hover:bg-emerald-brand-hover transition-colors shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand focus-visible:ring-offset-2"
         >
           <MessageCircle className="w-4 h-4 shrink-0" />
           <span className="hidden sm:inline">WhatsApp</span>
@@ -469,9 +590,11 @@ function BazaarApp() {
         <ProductDetailModal
           product={detailProduct}
           whatsappNumber={storeSettings.whatsappNumber}
+          isAdmin={isAdmin}
           onClose={() => setDetailProduct(null)}
           onAddToCart={handleAddToCart}
           onBuyNow={handleBuyNow}
+          onEditProduct={handleJumpEditProduct}
         />
       )}
 

@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Database,
   ExternalLink,
+  FileText,
   LayoutDashboard,
   MessageCircle,
   Minus,
@@ -34,6 +35,9 @@ import {
   type PaymentStatus,
   type Product,
   type ProductInput,
+  type SitePageContent,
+  type SitePageId,
+  type SitePagesMap,
   type StoreSettings,
 } from '../types';
 import {
@@ -44,6 +48,7 @@ import {
   deleteProduct,
   fetchAllOrders,
   fetchSeedMeta,
+  saveSitePage,
   saveStoreSettings,
   seedStarterBlog,
   seedStarterCatalog,
@@ -56,19 +61,31 @@ import { ProductVisual } from './ProductVisual';
 import { ProductFormModal } from './ProductFormModal';
 import { BlogFormModal } from './BlogFormModal';
 
+export type AdminTab =
+  | 'overview'
+  | 'inventory'
+  | 'orders'
+  | 'blog'
+  | 'pages'
+  | 'settings';
+
 interface AdminDashboardProps {
   products: Product[];
   blogPosts: BlogPost[];
   storeSettings: StoreSettings;
+  sitePages: SitePagesMap;
   isPreviewCatalog: boolean;
   isPreviewBlog: boolean;
+  initialTab?: AdminTab;
+  initialPageId?: SitePageId;
+  initialEditProduct?: Product | null;
+  onConsumeInitialAction?: () => void;
   onProductsChanged: () => Promise<void>;
   onBlogChanged: () => Promise<void>;
   onSettingsChanged: () => Promise<void>;
+  onPagesChanged: () => Promise<void>;
   onBackToStore: () => void;
 }
-
-type AdminTab = 'overview' | 'inventory' | 'orders' | 'blog' | 'settings';
 
 const STATUS_COLOR: Record<OrderStatus, string> = {
   Pending: 'text-amber-700',
@@ -82,14 +99,27 @@ export function AdminDashboard({
   products,
   blogPosts,
   storeSettings,
+  sitePages,
   isPreviewCatalog,
   isPreviewBlog,
+  initialTab,
+  initialPageId,
+  initialEditProduct,
+  onConsumeInitialAction,
   onProductsChanged,
   onBlogChanged,
   onSettingsChanged,
+  onPagesChanged,
   onBackToStore,
 }: AdminDashboardProps) {
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const [tab, setTab] = useState<AdminTab>(initialTab || 'overview');
+  const [selectedPageId, setSelectedPageId] = useState<SitePageId>(
+    initialPageId || 'home'
+  );
+  const [draftPage, setDraftPage] = useState<SitePageContent>(
+    sitePages[initialPageId || 'home']
+  );
+  const [savingPage, setSavingPage] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [hasSeededMeta, setHasSeededMeta] = useState(false);
@@ -416,6 +446,44 @@ export function AdminDashboard({
     }
   };
 
+  useEffect(() => {
+    setDraftPage({ ...sitePages[selectedPageId] });
+  }, [selectedPageId, sitePages]);
+
+  useEffect(() => {
+    if (!initialTab && !initialPageId && !initialEditProduct) return;
+    if (initialTab) setTab(initialTab);
+    if (initialPageId) setSelectedPageId(initialPageId);
+    if (initialEditProduct) {
+      setTab('inventory');
+      setEditingProduct(initialEditProduct);
+    }
+    if (onConsumeInitialAction) onConsumeInitialAction();
+  }, [initialTab, initialPageId, initialEditProduct, onConsumeInitialAction]);
+
+  const handleSavePage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPage(true);
+    setError(null);
+    try {
+      await saveSitePage(selectedPageId, draftPage);
+      await onPagesChanged();
+      const label =
+        selectedPageId === 'home'
+          ? 'Home'
+          : selectedPageId === 'about'
+          ? 'About Us'
+          : selectedPageId === 'policy'
+          ? 'Store Policy'
+          : 'Return Policy';
+      showNotice(`${label} page saved and updated live.`);
+    } catch {
+      setError('Unable to save page changes. Check your text length.');
+    } finally {
+      setSavingPage(false);
+    }
+  };
+
   const previewWaDigits = normalizeWhatsAppDigits(draftWhatsapp);
   const previewWaUrl = buildWhatsAppUrl(
     draftWhatsapp,
@@ -432,6 +500,8 @@ export function AdminDashboard({
       ? 'Inventory'
       : tab === 'blog'
       ? 'Blog & SEO'
+      : tab === 'pages'
+      ? 'Pages & Copy'
       : tab === 'settings'
       ? 'Settings'
       : 'Orders';
@@ -450,6 +520,7 @@ export function AdminDashboard({
             { id: 'inventory', label: 'Inventory', icon: Boxes },
             { id: 'orders', label: 'Orders', icon: ClipboardList },
             { id: 'blog', label: 'Blog', icon: BookOpen },
+            { id: 'pages', label: 'Pages', icon: FileText },
             { id: 'settings', label: 'Settings', icon: Settings },
           ] as const
         ).map(({ id, label, icon: Icon }) => {
@@ -509,6 +580,7 @@ export function AdminDashboard({
 
           <div className="flex items-center gap-2.5">
             {tab !== 'blog' &&
+              tab !== 'pages' &&
               tab !== 'settings' &&
               isPreviewCatalog &&
               !hasSeededMeta && (
@@ -530,6 +602,7 @@ export function AdminDashboard({
                 void onProductsChanged();
                 void onBlogChanged();
                 void onSettingsChanged();
+                void onPagesChanged();
               }}
               aria-label="Refresh data"
               className="w-9 h-9 flex items-center justify-center rounded-md border border-border-hairline bg-surface text-ink-muted hover:text-ink hover:bg-canvas cursor-pointer shrink-0"
@@ -546,7 +619,7 @@ export function AdminDashboard({
                 <Plus className="w-3.5 h-3.5" />
                 New article
               </button>
-            ) : tab !== 'settings' ? (
+            ) : tab !== 'settings' && tab !== 'pages' ? (
               <button
                 type="button"
                 onClick={() => setEditingProduct(null)}
@@ -798,7 +871,7 @@ export function AdminDashboard({
                     type="checkbox"
                     checked={lowStockOnly}
                     onChange={(e) => setLowStockOnly(e.target.checked)}
-                    className="w-4 h-4 accent-[#0c5b42]"
+                    className="w-4 h-4 accent-[#0a0a0a]"
                   />
                   Low stock only (&le; 10)
                 </label>
@@ -1185,6 +1258,174 @@ export function AdminDashboard({
             </section>
           )}
 
+          {/* PAGES EDITOR TAB */}
+          {tab === 'pages' && (
+            <section className="max-w-3xl space-y-5">
+              <div className="flex items-center gap-1.5 p-1 bg-stone rounded-lg overflow-x-auto no-scrollbar">
+                {(
+                  [
+                    { id: 'home', label: 'Home Page' },
+                    { id: 'about', label: 'About Us' },
+                    { id: 'policy', label: 'Store Policy' },
+                    { id: 'returns', label: 'Return Policy' },
+                  ] as const
+                ).map(({ id, label }) => {
+                  const active = selectedPageId === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setSelectedPageId(id)}
+                      className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        active
+                          ? 'bg-emerald-brand text-white shadow-xs'
+                          : 'text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <form
+                onSubmit={handleSavePage}
+                className="bg-surface border border-border-hairline rounded-xl p-6 sm:p-8 space-y-5"
+              >
+                <div>
+                  <h2 className="font-display text-lg font-bold text-ink">
+                    Edit{' '}
+                    {selectedPageId === 'home'
+                      ? 'Home Page'
+                      : selectedPageId === 'about'
+                      ? 'About Us Page'
+                      : selectedPageId === 'policy'
+                      ? 'Privacy & Store Policy'
+                      : 'Return & Refund Policy'}
+                  </h2>
+                  <p className="text-xs text-ink-muted mt-1">
+                    Changes are saved to Firestore and appear immediately for
+                    all visitors. Start a line with <span className="font-mono-num">## </span> for section headings.
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="page-badge"
+                    className="block text-xs font-semibold text-ink uppercase tracking-wide mb-1.5"
+                  >
+                    {selectedPageId === 'home'
+                      ? 'Top announcement bar text'
+                      : 'Page kicker label'}
+                  </label>
+                  <input
+                    id="page-badge"
+                    type="text"
+                    maxLength={MAX_LENGTHS.pageBadge}
+                    value={draftPage.badge}
+                    onChange={(e) =>
+                      setDraftPage((p) => ({ ...p, badge: e.target.value }))
+                    }
+                    className="w-full h-10 px-3.5 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="page-title"
+                    className="block text-xs font-semibold text-ink uppercase tracking-wide mb-1.5"
+                  >
+                    Main headline
+                  </label>
+                  <input
+                    id="page-title"
+                    type="text"
+                    required
+                    maxLength={MAX_LENGTHS.pageTitle}
+                    value={draftPage.title}
+                    onChange={(e) =>
+                      setDraftPage((p) => ({ ...p, title: e.target.value }))
+                    }
+                    className="w-full h-10 px-3.5 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="page-subtitle"
+                    className="block text-xs font-semibold text-ink uppercase tracking-wide mb-1.5"
+                  >
+                    Subtitle / Intro paragraph
+                  </label>
+                  <textarea
+                    id="page-subtitle"
+                    rows={2}
+                    maxLength={MAX_LENGTHS.pageSubtitle}
+                    value={draftPage.subtitle}
+                    onChange={(e) =>
+                      setDraftPage((p) => ({ ...p, subtitle: e.target.value }))
+                    }
+                    className="w-full p-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="page-cta"
+                    className="block text-xs font-semibold text-ink uppercase tracking-wide mb-1.5"
+                  >
+                    Main button label
+                  </label>
+                  <input
+                    id="page-cta"
+                    type="text"
+                    maxLength={MAX_LENGTHS.pageCta}
+                    value={draftPage.ctaLabel}
+                    onChange={(e) =>
+                      setDraftPage((p) => ({ ...p, ctaLabel: e.target.value }))
+                    }
+                    className="w-full h-10 px-3.5 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="page-body"
+                    className="block text-xs font-semibold text-ink uppercase tracking-wide mb-1.5"
+                  >
+                    {selectedPageId === 'home'
+                      ? 'Brand story paragraph'
+                      : 'Full page content'}
+                  </label>
+                  <textarea
+                    id="page-body"
+                    rows={selectedPageId === 'home' ? 4 : 11}
+                    maxLength={MAX_LENGTHS.pageBody}
+                    value={draftPage.body}
+                    onChange={(e) =>
+                      setDraftPage((p) => ({ ...p, body: e.target.value }))
+                    }
+                    className="w-full p-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none leading-relaxed"
+                  />
+                </div>
+
+                <div className="pt-4 border-t border-border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-xs text-ink-muted">
+                    Saved directly to Firestore ({draftPage.body.length}/
+                    {MAX_LENGTHS.pageBody} chars).
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={savingPage}
+                    className="px-5 py-2.5 text-sm font-semibold bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  >
+                    {savingPage ? 'Saving...' : 'Save page changes'}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
           {/* SETTINGS TAB */}
           {tab === 'settings' && (
             <section className="max-w-2xl">
@@ -1485,7 +1726,7 @@ export function AdminDashboard({
                         type="checkbox"
                         checked={deductStock}
                         onChange={(e) => setDeductStock(e.target.checked)}
-                        className="mt-0.5 accent-[#0c5b42]"
+                        className="mt-0.5 accent-[#0a0a0a]"
                       />
                       <span>
                         Automatically deduct ordered quantities from live

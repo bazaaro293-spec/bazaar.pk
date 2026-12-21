@@ -435,6 +435,45 @@
         }
       },
       "required": ["whatsappNumber", "supportPhone", "supportEmail", "updatedAt"]
+    },
+    "SitePage": {
+      "title": "SitePage",
+      "description": "Admin-editable copy for storefront pages (home, about, policy, returns).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Main page or hero headline."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Lead paragraph or supporting subtitle."
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional kicker or announcement bar text."
+        },
+        "ctaLabel": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Primary button label for the page."
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 10000,
+          "description": "Main editable body content paragraphs."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["title", "subtitle", "badge", "ctaLabel", "body", "updatedAt"]
     }
   },
   "firestore": {
@@ -465,6 +504,10 @@
     "/blogPosts/{postId}": {
       "schema": { "$ref": "#/entities/BlogPost" },
       "description": "Publicly readable published blog articles managed strictly by admins."
+    },
+    "/sitePages/{pageId}": {
+      "schema": { "$ref": "#/entities/SitePage" },
+      "description": "Publicly readable editable page copy (home, about, policy, returns) managed strictly by admins."
     }
   }
 }

@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bazaar-pk.netlify.app/sitemap.xml
+# Once deployed to your real domain, add:
+# Sitemap: https://YOUR-DOMAIN/sitemap.xml

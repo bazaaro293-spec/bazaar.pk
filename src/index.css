@@ -5,15 +5,24 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #fafaf8;
+  /* Crisp Pure Black & White Monochrome Theme */
+  --color-canvas: #fafafa;
   --color-surface: #ffffff;
-  --color-stone: #f2f0ec;
-  --color-border-hairline: #e5e2dc;
-  --color-ink: #111315;
-  --color-ink-muted: #55595e;
-  --color-emerald-brand: #0c5b42;
-  --color-emerald-brand-hover: #094734;
-  --color-emerald-soft: #edf4f1;
+  --color-stone: #f4f4f4;
+  --color-border-hairline: #e5e5e5;
+  --color-ink: #0a0a0a;
+  --color-ink-muted: #525252;
+
+  /* Unified Monochrome Brand Tokens */
+  --color-forest: #0a0a0a;
+  --color-forest-mid: #171717;
+  --color-emerald-brand: #0a0a0a;
+  --color-emerald-brand-hover: #262626;
+  --color-emerald-soft: #f4f4f4;
+  --color-brass: #0a0a0a;
+  --color-brass-light: #e5e5e5;
+  --color-brass-soft: #f4f4f4;
+  --color-deal: #171717;
 }
 
 :root {
@@ -110,6 +119,15 @@ body {
 
 /* Custom focus rings for accessibility */
 :focus-visible {
-  outline: 2px solid #0c5b42;
+  outline: 2px solid #0a0a0a;
   outline-offset: 2px;
+}
+
+/* Hide scrollbars on horizontal filter rails while keeping scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

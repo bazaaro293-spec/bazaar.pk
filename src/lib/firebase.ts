@@ -4,11 +4,31 @@ import {
   doc,
   getDocFromServer,
   getFirestore,
+  initializeFirestore,
+  type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+function createFirestoreClient(): Firestore {
+  const databaseId = firebaseConfig.firestoreDatabaseId;
+  try {
+    // Use long polling so Firestore stays reachable behind proxies, iframes, and strict networks
+    return initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+        ignoreUndefinedProperties: true,
+      },
+      databaseId
+    );
+  } catch {
+    return getFirestore(app, databaseId);
+  }
+}
+
+export const db = createFirestoreClient();
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -66,6 +86,16 @@ export function handleFirestoreError(
 }
 
 async function testConnection() {
+  const hasConfig = Boolean(
+    firebaseConfig.projectId &&
+      firebaseConfig.apiKey &&
+      firebaseConfig.firestoreDatabaseId
+  );
+  if (!hasConfig) {
+    console.error('Please check your Firebase configuration.');
+    return;
+  }
+
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
@@ -73,7 +103,9 @@ async function testConnection() {
       error instanceof Error &&
       error.message.includes('the client is offline')
     ) {
-      console.error('Please check your Firebase configuration.');
+      console.warn(
+        'Firestore is temporarily offline or unreachable; retrying automatically.'
+      );
     }
   }
 }

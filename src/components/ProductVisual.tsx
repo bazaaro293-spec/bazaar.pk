@@ -23,10 +23,10 @@ function StudioIllustration({ visualKey, alt }: { visualKey?: string; alt: strin
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* Subtle stone table plane */}
-        <rect width="320" height="240" fill="#F2F0EC" />
-        <rect y="176" width="320" height="64" fill="#E8E4DC" />
-        <ellipse cx="160" cy="184" rx="72" ry="10" fill="#D6D0C5" />
+        {/* Subtle pure monochrome studio plane */}
+        <rect width="320" height="240" fill="#F4F4F4" />
+        <rect y="176" width="320" height="64" fill="#E5E5E5" />
+        <ellipse cx="160" cy="184" rx="72" ry="10" fill="#D4D4D4" />
 
         {key === 'lamp' && (
           <g>
@@ -59,7 +59,7 @@ function StudioIllustration({ visualKey, alt }: { visualKey?: string; alt: strin
             <ellipse cx="180" cy="128" rx="12" ry="15" fill="#ECEAE4" />
             <rect x="177" y="136" width="6" height="22" rx="3" fill="#D5D2CA" />
             {/* Subtle indicator */}
-            <rect x="154" y="150" width="12" height="2.5" rx="1.25" fill="#0C5B42" />
+            <rect x="154" y="150" width="12" height="2.5" rx="1.25" fill="#0A0A0A" />
           </g>
         )}
 

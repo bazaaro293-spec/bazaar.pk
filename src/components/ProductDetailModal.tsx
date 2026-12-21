@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   MessageCircle,
   Minus,
+  Pencil,
   Plus,
   ShieldCheck,
   Star,
@@ -19,17 +20,21 @@ import { ProductVisual } from './ProductVisual';
 interface ProductDetailModalProps {
   product: Product;
   whatsappNumber?: string;
+  isAdmin?: boolean;
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
   onBuyNow: (product: Product, quantity: number) => void;
+  onEditProduct?: (product: Product) => void;
 }
 
 export function ProductDetailModal({
   product,
   whatsappNumber,
+  isAdmin,
   onClose,
   onAddToCart,
   onBuyNow,
+  onEditProduct,
 }: ProductDetailModalProps) {
   const [quantity, setQuantity] = useState(1);
   const isOutOfStock = product.stock <= 0;
@@ -85,7 +90,7 @@ export function ProductDetailModal({
             </h2>
 
             <div className="flex items-center gap-2 text-xs text-ink-muted mb-5">
-              <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+              <Star className="w-3.5 h-3.5 fill-ink text-ink" />
               <span className="font-medium text-ink tabular-nums">
                 {product.rating.toFixed(1)}
               </span>
@@ -204,6 +209,20 @@ export function ProductDetailModal({
                     </a>
                   );
                 })()}
+
+              {isAdmin && onEditProduct && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onEditProduct(product);
+                  }}
+                  className="h-9 w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium text-ink-muted hover:text-emerald-brand border border-border-hairline rounded-md hover:border-emerald-brand transition-colors cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit this product in Admin
+                </button>
+              )}
             </div>
 
             {/* Delivery Options Breakdown */}

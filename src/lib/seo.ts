@@ -1,6 +1,6 @@
 import type { AppView, BlogPost, Category, Product } from '../types';
 
-const DEFAULT_IMAGE = '/src/assets/images/hero_bazaar_showcase_1797848626709.jpg';
+const DEFAULT_IMAGE = '/src/assets/images/hero_lifestyle_monochrome_1797862525794.jpg';
 const DEFAULT_TITLE = 'bazaar.pk – Online Shopping & Fast Delivery in Pakistan';
 const DEFAULT_DESC =
   'Shop electronics, watches, fragrance, kitchenware, apparel, and home goods on bazaar.pk with Cash on Delivery and fast shipping across Pakistan.';
@@ -123,6 +123,18 @@ export function applyPageSeo(params: {
     description = 'Inventory, order, and blog management console for bazaar.pk.';
     robots = 'noindex, nofollow';
     canonicalUrl = `${origin}/?view=admin`;
+  } else if (activeView === 'about') {
+    title = 'About Us – bazaar.pk';
+    description =
+      'Learn about bazaar.pk — our story, quality promise, fast Pakistan-wide delivery, and Cash on Delivery shopping experience.';
+    keywords = 'about bazaar.pk, Pakistan online store, trusted shopping Pakistan';
+    canonicalUrl = `${origin}/?view=about`;
+  } else if (activeView === 'policy') {
+    title = 'Privacy & Store Policy – bazaar.pk';
+    description =
+      'Read bazaar.pk’s privacy, shipping, payment, and order cancellation terms for shoppers across Pakistan.';
+    keywords = 'bazaar.pk privacy policy, store policy Pakistan, shipping terms';
+    canonicalUrl = `${origin}/?view=policy`;
   } else if (activeView === 'returns') {
     title = '7-Day Return & Refund Policy – bazaar.pk';
     description =

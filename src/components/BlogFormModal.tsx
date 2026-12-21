@@ -261,7 +261,7 @@ export function BlogFormModal({ post, onClose, onSave }: BlogFormModalProps) {
               type="checkbox"
               checked={published}
               onChange={(e) => setPublished(e.target.checked)}
-              className="w-4 h-4 accent-[#0c5b42]"
+              className="w-4 h-4 accent-[#0a0a0a]"
             />
             Publish immediately on bazaar.pk Blog
           </label>
