@@ -321,6 +321,120 @@
         }
       },
       "required": ["active"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "SEO-optimized article published on the bazaar.pk Blog page.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 140,
+          "description": "Article headline and SEO H1."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "URL-friendly slug identifier."
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 320,
+          "description": "Short summary used in blog cards and meta description."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 12000,
+          "description": "Full article body paragraphs."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Electronics", "Watches", "Fragrance", "Kitchen", "Fashion", "Home"],
+          "description": "Related product category for internal linking."
+        },
+        "seoKeywords": {
+          "type": "string",
+          "maxLength": 250,
+          "description": "Optional comma-separated SEO keywords."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Displayed author name."
+        },
+        "readTimeMinutes": {
+          "type": "integer",
+          "description": "Estimated reading time in minutes."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional cover image path or HTTPS URL."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether publicly visible on the Blog page."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "excerpt",
+        "content",
+        "category",
+        "authorName",
+        "readTimeMinutes",
+        "imageUrl",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public business contact settings (WhatsApp number, phone, support email) editable only by admin.",
+      "type": "object",
+      "properties": {
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]*$",
+          "description": "Business WhatsApp number (e.g. 923001234567)."
+        },
+        "supportPhone": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s]*$",
+          "description": "Public customer support phone number."
+        },
+        "supportEmail": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Public customer support email address."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["whatsappNumber", "supportPhone", "supportEmail", "updatedAt"]
     }
   },
   "firestore": {
@@ -343,6 +457,14 @@
     "/storeMeta/{metaId}": {
       "schema": { "$ref": "#/entities/StoreMeta" },
       "description": "Store initialization sentinel document."
+    },
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public business contact settings managed strictly by admins."
+    },
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Publicly readable published blog articles managed strictly by admins."
     }
   }
 }

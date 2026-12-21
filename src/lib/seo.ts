@@ -1,0 +1,356 @@
+import type { AppView, BlogPost, Category, Product } from '../types';
+
+const DEFAULT_IMAGE = '/src/assets/images/hero_bazaar_showcase_1797848626709.jpg';
+const DEFAULT_TITLE = 'bazaar.pk – Online Shopping & Fast Delivery in Pakistan';
+const DEFAULT_DESC =
+  'Shop electronics, watches, fragrance, kitchenware, apparel, and home goods on bazaar.pk with Cash on Delivery and fast shipping across Pakistan.';
+
+const CATEGORY_SEO: Record<Category, { title: string; desc: string }> = {
+  Electronics: {
+    title: 'Electronics & Audio in Pakistan – Shop Online | bazaar.pk',
+    desc: 'Buy wireless ANC headphones, earbuds, and everyday tech on bazaar.pk with Cash on Delivery and fast shipping across Karachi, Lahore, and Islamabad.',
+  },
+  Watches: {
+    title: 'Wristwatches & Chronographs in Pakistan | bazaar.pk',
+    desc: 'Explore brushed steel and leather chronograph watches on bazaar.pk with warranty coverage, secure checkout, and nationwide delivery in Pakistan.',
+  },
+  Fragrance: {
+    title: 'Oud & Luxury Perfumes in Pakistan | bazaar.pk',
+    desc: 'Shop long-lasting amber oud and signature eau de parfum on bazaar.pk with Cash on Delivery and same-day dispatch in major cities.',
+  },
+  Kitchen: {
+    title: 'Kitchen Appliances & Pour-Over Gear | bazaar.pk',
+    desc: 'Discover precision electric gooseneck kettles, thermal coffee presses, and modern kitchenware on bazaar.pk with fast nationwide delivery.',
+  },
+  Fashion: {
+    title: 'Kurta, Apparel & Leather Goods in Pakistan | bazaar.pk',
+    desc: 'Shop handwoven cotton-linen kurtas and full-grain leather totes on bazaar.pk with 7-day easy returns and free shipping over Rs. 5,000.',
+  },
+  Home: {
+    title: 'Home Decor & Architectural Lighting | bazaar.pk',
+    desc: 'Upgrade your space with matte stoneware vases and LED desk lamps on bazaar.pk with secure checkout and fast delivery across Pakistan.',
+  },
+};
+
+function setMeta(attr: 'name' | 'property', key: string, content: string) {
+  let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function removeMeta(attr: 'name' | 'property', key: string) {
+  const el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (el) el.remove();
+}
+
+function setCanonical(url: string) {
+  let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', url);
+}
+
+function setJsonLd(data: Record<string, unknown>) {
+  const id = 'bazaar-dynamic-jsonld';
+  let script = document.getElementById(id) as HTMLScriptElement | null;
+  if (!script) {
+    script = document.createElement('script');
+    script.id = id;
+    script.type = 'application/ld+json';
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(data);
+}
+
+export function applyPageSeo(params: {
+  activeView: AppView;
+  selectedCategory: Category | 'All';
+  product: Product | null;
+  blogPost?: BlogPost | null;
+}) {
+  const { activeView, selectedCategory, product, blogPost } = params;
+  const origin = window.location.origin;
+
+  let title = DEFAULT_TITLE;
+  let description = DEFAULT_DESC;
+  let keywords =
+    'bazaar.pk, online shopping Pakistan, Cash on Delivery, electronics Pakistan, watches, oud perfume, fast delivery Karachi Lahore Islamabad';
+  let robots = 'index, follow';
+  let ogType = 'website';
+  let ogImage = DEFAULT_IMAGE;
+  let canonicalUrl = `${origin}/`;
+  let schema: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'OnlineStore',
+        name: 'bazaar.pk',
+        url: `${origin}/`,
+        description: DEFAULT_DESC,
+        email: 'support@bazaar.pk',
+        areaServed: { '@type': 'Country', name: 'Pakistan' },
+        currenciesAccepted: 'PKR',
+        paymentAccepted: 'Cash, EasyPaisa, JazzCash, Credit Card',
+      },
+      {
+        '@type': 'WebSite',
+        name: 'bazaar.pk',
+        url: `${origin}/`,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${origin}/?category={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ],
+  };
+
+  if (activeView === 'orders') {
+    title = 'My Orders & Tracking – bazaar.pk';
+    description =
+      'Track your bazaar.pk orders, courier numbers, and Cash on Delivery status securely.';
+    robots = 'noindex, nofollow';
+    canonicalUrl = `${origin}/?view=orders`;
+  } else if (activeView === 'admin') {
+    title = 'Admin Dashboard – bazaar.pk';
+    description = 'Inventory, order, and blog management console for bazaar.pk.';
+    robots = 'noindex, nofollow';
+    canonicalUrl = `${origin}/?view=admin`;
+  } else if (activeView === 'returns') {
+    title = '7-Day Return & Refund Policy – bazaar.pk';
+    description =
+      'Read bazaar.pk’s 7-day return, exchange, and refund policy for Cash on Delivery and online orders across Pakistan.';
+    keywords =
+      'bazaar.pk return policy, refund policy Pakistan, Cash on Delivery returns, 7-day exchange policy';
+    canonicalUrl = `${origin}/?view=returns`;
+    schema = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      name: 'bazaar.pk 7-Day Return & Refund Policy',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'How long do I have to request a return?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'You can request a return or exchange within 7 calendar days from the date your parcel was delivered.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'How are Cash on Delivery (COD) orders refunded?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'COD refunds are transferred directly to your EasyPaisa, JazzCash, or Pakistani bank account within 3 to 5 business days after inspection.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'What if my item arrives damaged or incorrect?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Contact support@bazaar.pk within 48 hours of delivery with photos for free courier pickup and a full refund or replacement.',
+          },
+        },
+      ],
+    };
+  } else if (activeView === 'blog' && blogPost) {
+    title = `${blogPost.title} | bazaar.pk Blog`;
+    description = blogPost.excerpt;
+    keywords =
+      blogPost.seoKeywords ||
+      `${blogPost.category} Pakistan, ${blogPost.title}, bazaar.pk`;
+    ogType = 'article';
+    if (blogPost.imageUrl) {
+      ogImage = blogPost.imageUrl;
+    }
+    canonicalUrl = `${origin}/?blog=${encodeURIComponent(blogPost.slug)}`;
+    const absoluteImg = ogImage.startsWith('http')
+      ? ogImage
+      : `${origin}${ogImage}`;
+    schema = {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: blogPost.title,
+      description: blogPost.excerpt,
+      articleSection: blogPost.category,
+      keywords,
+      image: absoluteImg,
+      author: {
+        '@type': 'Organization',
+        name: blogPost.authorName,
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'bazaar.pk',
+        url: `${origin}/`,
+      },
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+      },
+    };
+  } else if (activeView === 'blog') {
+    title = 'bazaar.pk Blog – Buying Guides & Tips for Pakistan';
+    description =
+      'Read practical buying guides on electronics, watches, perfumes, kitchenware, and fast delivery in Pakistan on the bazaar.pk blog.';
+    keywords =
+      'bazaar.pk blog, buying guide Pakistan, best headphones Pakistan, oud perfume guide, online shopping tips';
+    canonicalUrl = `${origin}/?view=blog`;
+    schema = {
+      '@context': 'https://schema.org',
+      '@type': 'Blog',
+      name: 'bazaar.pk Blog',
+      description,
+      url: canonicalUrl,
+      publisher: {
+        '@type': 'Organization',
+        name: 'bazaar.pk',
+        url: `${origin}/`,
+      },
+    };
+  } else if (product) {
+    const trimmedDesc = product.description.slice(0, 120).trim();
+    title = `${product.title} – Rs. ${Math.round(product.price).toLocaleString('en-PK')} | bazaar.pk`;
+    description = `${product.brand} ${product.title} in Pakistan. ${trimmedDesc}. ${product.deliveryTag} & Cash on Delivery.`;
+    keywords = `${product.title}, ${product.brand}, ${product.category} Pakistan, buy ${product.title} online, ${product.sku}, bazaar.pk`;
+    ogType = 'product';
+    if (product.imageUrl) {
+      ogImage = product.imageUrl;
+    }
+    canonicalUrl = `${origin}/?product=${encodeURIComponent(product.id)}`;
+    const absoluteImg = ogImage.startsWith('http')
+      ? ogImage
+      : `${origin}${ogImage}`;
+    schema = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Product',
+          name: product.title,
+          sku: product.sku,
+          description: product.description,
+          brand: { '@type': 'Brand', name: product.brand },
+          category: product.category,
+          image: absoluteImg,
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'PKR',
+            price: Math.round(product.price),
+            availability:
+              product.stock > 0
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
+            url: canonicalUrl,
+            shippingDetails: {
+              '@type': 'OfferShippingDetails',
+              shippingDestination: {
+                '@type': 'DefinedRegion',
+                addressCountry: 'PK',
+              },
+              shippingRate: {
+                '@type': 'MonetaryAmount',
+                value: product.price >= 5000 ? '0' : '150',
+                currency: 'PKR',
+              },
+            },
+            hasMerchantReturnPolicy: {
+              '@type': 'MerchantReturnPolicy',
+              applicableCountry: 'PK',
+              returnPolicyCategory:
+                'https://schema.org/MerchantReturnFiniteReturnWindow',
+              merchantReturnDays: 7,
+            },
+          },
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: product.rating,
+            reviewCount: Math.max(1, product.reviewCount),
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Home',
+              item: `${origin}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: product.category,
+              item: `${origin}/?category=${encodeURIComponent(product.category)}`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: product.title,
+              item: canonicalUrl,
+            },
+          ],
+        },
+      ],
+    };
+  } else if (selectedCategory !== 'All') {
+    const catMeta = CATEGORY_SEO[selectedCategory];
+    title = catMeta.title;
+    description = catMeta.desc;
+    keywords = `${selectedCategory} Pakistan, buy ${selectedCategory} online, Cash on Delivery ${selectedCategory}, bazaar.pk`;
+    canonicalUrl = `${origin}/?category=${encodeURIComponent(selectedCategory)}`;
+    schema = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          name: `${selectedCategory} – bazaar.pk`,
+          description,
+          url: canonicalUrl,
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: selectedCategory,
+              item: canonicalUrl,
+            },
+          ],
+        },
+      ],
+    };
+  }
+
+  const absoluteImage = ogImage.startsWith('http')
+    ? ogImage
+    : `${origin}${ogImage}`;
+
+  document.title = title;
+  setMeta('name', 'description', description);
+  if (robots === 'noindex, nofollow') {
+    removeMeta('name', 'keywords');
+  } else {
+    setMeta('name', 'keywords', keywords);
+  }
+  setMeta('name', 'robots', robots);
+  setMeta('property', 'og:type', ogType);
+  setMeta('property', 'og:title', title);
+  setMeta('property', 'og:description', description);
+  setMeta('property', 'og:url', canonicalUrl);
+  setMeta('property', 'og:image', absoluteImage);
+  setMeta('name', 'twitter:title', title);
+  setMeta('name', 'twitter:description', description);
+  setMeta('name', 'twitter:image', absoluteImage);
+  setCanonical(canonicalUrl);
+  setJsonLd(schema);
+}

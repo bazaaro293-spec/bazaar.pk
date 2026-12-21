@@ -4,6 +4,7 @@ import { HERO_IMAGE } from '../lib/starterCatalog';
 interface HeroSectionProps {
   onExploreCatalog: () => void;
   onTrackOrders: () => void;
+  onOpenReturns: () => void;
   isPreviewCatalog: boolean;
   isAdmin: boolean;
   onOpenAdmin: () => void;
@@ -12,6 +13,7 @@ interface HeroSectionProps {
 export function HeroSection({
   onExploreCatalog,
   onTrackOrders,
+  onOpenReturns,
   isPreviewCatalog,
   isAdmin,
   onOpenAdmin,
@@ -107,15 +109,21 @@ export function HeroSection({
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={onOpenReturns}
+            className="flex items-start gap-3 text-left group cursor-pointer"
+          >
             <RotateCcw className="w-5 h-5 text-emerald-brand shrink-0 mt-0.5" strokeWidth={1.75} />
             <div>
-              <p className="text-sm font-semibold text-ink">7-Day Returns</p>
+              <p className="text-sm font-semibold text-ink group-hover:text-emerald-brand transition-colors">
+                7-Day Returns
+              </p>
               <p className="text-xs text-ink-muted mt-0.5">
-                Free standard over Rs. 5,000
+                View return &amp; refund policy
               </p>
             </div>
-          </div>
+          </button>
         </div>
       </div>
     </section>

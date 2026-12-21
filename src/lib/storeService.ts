@@ -16,8 +16,11 @@ import {
 import {
   ADMIN_EMAIL,
   calculateDeliveryFee,
+  DEFAULT_STORE_SETTINGS,
   MAX_LENGTHS,
   PATTERNS,
+  type BlogPost,
+  type BlogPostInput,
   type DeliveryMethod,
   type Order,
   type OrderItem,
@@ -26,10 +29,12 @@ import {
   type PaymentStatus,
   type Product,
   type ProductInput,
+  type StoreSettings,
   type UserProfile,
 } from '../types';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { STARTER_PRODUCTS } from './starterCatalog';
+import { STARTER_BLOG_POSTS } from './starterBlog';
 
 function clampString(value: string, maxLen: number): string {
   return value.trim().slice(0, maxLen);
@@ -499,6 +504,163 @@ export async function saveUserProfile(
     } else {
       await updateDoc(ref, cleanData);
     }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+function sanitizeSlug(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, MAX_LENGTHS.blogSlug);
+  return cleaned.length >= 2 ? cleaned : `post-${Date.now().toString(36)}`;
+}
+
+function sanitizeBlogPayload(input: BlogPostInput) {
+  const payload: Record<string, unknown> = {
+    title: clampString(input.title, MAX_LENGTHS.blogTitle),
+    slug: sanitizeSlug(input.slug || input.title),
+    excerpt: clampString(input.excerpt, MAX_LENGTHS.blogExcerpt),
+    content: clampString(input.content, MAX_LENGTHS.blogContent),
+    category: input.category,
+    authorName: clampString(input.authorName || 'bazaar.pk Editorial', MAX_LENGTHS.blogAuthor),
+    readTimeMinutes: Math.max(1, Math.min(60, Math.round(Number(input.readTimeMinutes) || 3))),
+    imageUrl: clampString(input.imageUrl || '', MAX_LENGTHS.imageUrl),
+    published: Boolean(input.published),
+  };
+
+  if (input.seoKeywords && input.seoKeywords.trim().length > 0) {
+    payload.seoKeywords = clampString(input.seoKeywords, MAX_LENGTHS.blogKeywords);
+  }
+
+  return payload;
+}
+
+export async function fetchBlogPosts(includeDrafts = false): Promise<BlogPost[]> {
+  const path = 'blogPosts';
+  try {
+    const q = includeDrafts
+      ? query(collection(db, path), orderBy('createdAt', 'desc'), limit(50))
+      : query(collection(db, path), where('published', '==', true), limit(50));
+    const snap = await getDocs(q);
+    const posts = snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<BlogPost, 'id'>),
+    }));
+    if (!includeDrafts) {
+      posts.sort((a, b) => {
+        const tA =
+          a.createdAt && typeof (a.createdAt as { toMillis?: () => number }).toMillis === 'function'
+            ? (a.createdAt as { toMillis: () => number }).toMillis()
+            : 0;
+        const tB =
+          b.createdAt && typeof (b.createdAt as { toMillis?: () => number }).toMillis === 'function'
+            ? (b.createdAt as { toMillis: () => number }).toMillis()
+            : 0;
+        return tB - tA;
+      });
+    }
+    return posts;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function createBlogPost(input: BlogPostInput): Promise<string> {
+  const path = 'blogPosts';
+  const safeId = sanitizeSlug(input.slug || input.title);
+  try {
+    const payload = sanitizeBlogPayload(input);
+    await setDoc(doc(db, path, safeId), {
+      ...payload,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return safeId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `${path}/${safeId}`);
+  }
+}
+
+export async function updateBlogPost(
+  postId: string,
+  input: BlogPostInput
+): Promise<void> {
+  const path = `blogPosts/${postId}`;
+  try {
+    const payload = sanitizeBlogPayload(input);
+    await updateDoc(doc(db, 'blogPosts', postId), {
+      ...payload,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteBlogPost(postId: string): Promise<void> {
+  const path = `blogPosts/${postId}`;
+  try {
+    await deleteDoc(doc(db, 'blogPosts', postId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function seedStarterBlog(): Promise<number> {
+  try {
+    const batch = writeBatch(db);
+    for (const post of STARTER_BLOG_POSTS) {
+      const { id, ...rest } = post;
+      const payload = sanitizeBlogPayload(rest);
+      batch.set(doc(db, 'blogPosts', id), {
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    return STARTER_BLOG_POSTS.length;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'blogPosts');
+  }
+}
+
+export async function fetchStoreSettings(): Promise<StoreSettings> {
+  const path = 'storeSettings/contact';
+  try {
+    const snap = await getDoc(doc(db, 'storeSettings', 'contact'));
+    if (!snap.exists()) return DEFAULT_STORE_SETTINGS;
+    const data = snap.data() as Partial<StoreSettings>;
+    return {
+      whatsappNumber: data.whatsappNumber ?? '',
+      supportPhone: data.supportPhone ?? '',
+      supportEmail: data.supportEmail || DEFAULT_STORE_SETTINGS.supportEmail,
+    };
+  } catch {
+    return DEFAULT_STORE_SETTINGS;
+  }
+}
+
+export async function saveStoreSettings(settings: StoreSettings): Promise<void> {
+  const path = 'storeSettings/contact';
+  const cleanPhone = (val: string, max: number) =>
+    val.trim().replace(/[^0-9+\-\s]/g, '').slice(0, max);
+  try {
+    await setDoc(doc(db, 'storeSettings', 'contact'), {
+      whatsappNumber: cleanPhone(settings.whatsappNumber, 20),
+      supportPhone: cleanPhone(settings.supportPhone, 24),
+      supportEmail: clampString(
+        settings.supportEmail || DEFAULT_STORE_SETTINGS.supportEmail,
+        120
+      ),
+      updatedAt: serverTimestamp(),
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

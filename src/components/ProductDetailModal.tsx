@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  MessageCircle,
   Minus,
   Plus,
   ShieldCheck,
@@ -7,11 +8,17 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { DELIVERY_OPTIONS, formatPKR, type Product } from '../types';
+import {
+  buildWhatsAppUrl,
+  DELIVERY_OPTIONS,
+  formatPKR,
+  type Product,
+} from '../types';
 import { ProductVisual } from './ProductVisual';
 
 interface ProductDetailModalProps {
   product: Product;
+  whatsappNumber?: string;
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
   onBuyNow: (product: Product, quantity: number) => void;
@@ -19,6 +26,7 @@ interface ProductDetailModalProps {
 
 export function ProductDetailModal({
   product,
+  whatsappNumber,
   onClose,
   onAddToCart,
   onBuyNow,
@@ -176,6 +184,26 @@ export function ProductDetailModal({
                   Buy now
                 </button>
               </div>
+
+              {whatsappNumber &&
+                (() => {
+                  const waUrl = buildWhatsAppUrl(
+                    whatsappNumber,
+                    `Assalam-o-Alaikum! I want to order from bazaar.pk:\n• ${product.title} (${product.sku})\n• Qty: ${quantity}\n• Total: ${formatPKR(product.price * quantity)}`
+                  );
+                  if (!waUrl) return null;
+                  return (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-10 w-full inline-flex items-center justify-center gap-2 text-xs font-medium text-emerald-brand bg-emerald-soft rounded-md hover:bg-emerald-brand hover:text-white transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      Order via WhatsApp
+                    </a>
+                  );
+                })()}
             </div>
 
             {/* Delivery Options Breakdown */}

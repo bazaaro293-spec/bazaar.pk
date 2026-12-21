@@ -164,6 +164,40 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidBlogPost(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'excerpt', 'content', 'category',
+          'authorName', 'readTimeMinutes', 'imageUrl', 'published',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'excerpt', 'content', 'category', 'seoKeywords',
+          'authorName', 'readTimeMinutes', 'imageUrl', 'published',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 140
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.excerpt is string && data.excerpt.size() >= 10 && data.excerpt.size() <= 320
+        && data.content is string && data.content.size() >= 20 && data.content.size() <= 12000
+        && data.category is string && isValidCategory(data.category)
+        && (!('seoKeywords' in data) || (data.seoKeywords is string && data.seoKeywords.size() <= 250))
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60
+        && data.readTimeMinutes is int && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 60
+        && data.imageUrl is string && data.imageUrl.size() <= 300
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll(['whatsappNumber', 'supportPhone', 'supportEmail', 'updatedAt'])
+        && data.keys().hasOnly(['whatsappNumber', 'supportPhone', 'supportEmail', 'updatedAt'])
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9+\\-\\s]*$')
+        && data.supportPhone is string && data.supportPhone.size() <= 24 && data.supportPhone.matches('^[0-9+\\-\\s]*$')
+        && data.supportEmail is string && data.supportEmail.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
     // ---------------------------------------------------------
     // 1. Admins Registry (Trusted Server/Console Managed)
     // ---------------------------------------------------------
@@ -291,6 +325,45 @@ service cloud.firestore {
       allow create, update: if isVerifiedUser()
         && isValidId(metaId)
         && isValidStoreMeta(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 6. SEO Blog Posts (Public Published Read, Admin Write)
+    // ---------------------------------------------------------
+    match /blogPosts/{postId} {
+      allow get: if isValidId(postId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'excerpt', 'content', 'category', 'seoKeywords',
+          'authorName', 'readTimeMinutes', 'imageUrl', 'published', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(postId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 7. Store Contact Settings (Public Business Info, Admin Write)
+    // ---------------------------------------------------------
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create, update: if isVerifiedUser()
+        && isValidId(settingId)
+        && isValidStoreSettings(incoming())
         && incoming().updatedAt == request.time
         && isAdmin();
       allow delete: if false;

@@ -77,12 +77,19 @@ export const MAX_LENGTHS = {
   trackingNumber: 64,
   notes: 400,
   maxOrderItems: 20,
+  blogTitle: 140,
+  blogSlug: 100,
+  blogExcerpt: 320,
+  blogContent: 12000,
+  blogKeywords: 250,
+  blogAuthor: 60,
 } as const;
 
 export const PATTERNS = {
   sku: /^[A-Z0-9-]+$/,
   phone: /^[0-9+\-\s]+$/,
   id: /^[a-zA-Z0-9_-]+$/,
+  slug: /^[a-z0-9-]+$/,
 } as const;
 
 export interface DeliveryOptionInfo {
@@ -253,7 +260,64 @@ export interface CartItem {
   quantity: number;
 }
 
-export type AppView = 'store' | 'orders' | 'admin';
+export interface BlogPost {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  category: Category;
+  seoKeywords?: string;
+  authorName: string;
+  readTimeMinutes: number;
+  imageUrl: string;
+  published: boolean;
+  createdAt?: Timestamp | Date | null;
+  updatedAt?: Timestamp | Date | null;
+  isPreview?: boolean;
+}
+
+export interface BlogPostInput {
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  category: Category;
+  seoKeywords?: string;
+  authorName: string;
+  readTimeMinutes: number;
+  imageUrl: string;
+  published: boolean;
+}
+
+export interface StoreSettings {
+  whatsappNumber: string;
+  supportPhone: string;
+  supportEmail: string;
+}
+
+export const DEFAULT_STORE_SETTINGS: StoreSettings = {
+  whatsappNumber: '',
+  supportPhone: '',
+  supportEmail: 'support@bazaar.pk',
+};
+
+export function normalizeWhatsAppDigits(raw: string): string {
+  const digits = raw.replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0') && digits.length === 11) {
+    return `92${digits.slice(1)}`;
+  }
+  return digits;
+}
+
+export function buildWhatsAppUrl(phoneRaw: string, message: string): string | null {
+  const digits = normalizeWhatsAppDigits(phoneRaw);
+  if (digits.length < 10) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export type AppView = 'store' | 'blog' | 'orders' | 'returns' | 'admin';
 
 export function formatPKR(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;

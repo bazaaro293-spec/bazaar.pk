@@ -1,54 +1,74 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  BookOpen,
   Boxes,
   ClipboardList,
   Database,
+  ExternalLink,
   LayoutDashboard,
+  MessageCircle,
   Minus,
   Pencil,
   Plus,
   RefreshCw,
   Search,
+  Settings,
   Trash2,
   X,
 } from 'lucide-react';
 import {
+  buildWhatsAppUrl,
   CATEGORIES,
   formatDate,
   formatPKR,
   getDeliveryLabel,
   getPaymentLabel,
   MAX_LENGTHS,
+  normalizeWhatsAppDigits,
   ORDER_STATUSES,
   PAYMENT_STATUSES,
+  type BlogPost,
+  type BlogPostInput,
   type Order,
   type OrderStatus,
   type PaymentStatus,
   type Product,
   type ProductInput,
+  type StoreSettings,
 } from '../types';
 import {
+  createBlogPost,
   createProduct,
+  deleteBlogPost,
   deleteOrder,
   deleteProduct,
   fetchAllOrders,
   fetchSeedMeta,
+  saveStoreSettings,
+  seedStarterBlog,
   seedStarterCatalog,
+  updateBlogPost,
   updateOrderFulfillment,
   updateProduct,
   updateProductStock,
 } from '../lib/storeService';
 import { ProductVisual } from './ProductVisual';
 import { ProductFormModal } from './ProductFormModal';
+import { BlogFormModal } from './BlogFormModal';
 
 interface AdminDashboardProps {
   products: Product[];
+  blogPosts: BlogPost[];
+  storeSettings: StoreSettings;
   isPreviewCatalog: boolean;
+  isPreviewBlog: boolean;
   onProductsChanged: () => Promise<void>;
+  onBlogChanged: () => Promise<void>;
+  onSettingsChanged: () => Promise<void>;
   onBackToStore: () => void;
 }
 
-type AdminTab = 'overview' | 'inventory' | 'orders';
+type AdminTab = 'overview' | 'inventory' | 'orders' | 'blog' | 'settings';
 
 const STATUS_COLOR: Record<OrderStatus, string> = {
   Pending: 'text-amber-700',
@@ -60,8 +80,13 @@ const STATUS_COLOR: Record<OrderStatus, string> = {
 
 export function AdminDashboard({
   products,
+  blogPosts,
+  storeSettings,
   isPreviewCatalog,
+  isPreviewBlog,
   onProductsChanged,
+  onBlogChanged,
+  onSettingsChanged,
   onBackToStore,
 }: AdminDashboardProps) {
   const [tab, setTab] = useState<AdminTab>('overview');
@@ -69,6 +94,7 @@ export function AdminDashboard({
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [hasSeededMeta, setHasSeededMeta] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [seedingBlog, setSeedingBlog] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,6 +106,14 @@ export function AdminDashboard({
     undefined
   );
   const [confirmDeleteProdId, setConfirmDeleteProdId] = useState<string | null>(
+    null
+  );
+
+  // Blog modals
+  const [editingPost, setEditingPost] = useState<BlogPost | null | undefined>(
+    undefined
+  );
+  const [confirmDeletePostId, setConfirmDeletePostId] = useState<string | null>(
     null
   );
 
@@ -99,6 +133,24 @@ export function AdminDashboard({
   const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<
     string | null
   >(null);
+
+  // Store contact & WhatsApp settings
+  const [draftWhatsapp, setDraftWhatsapp] = useState(
+    storeSettings.whatsappNumber
+  );
+  const [draftSupportPhone, setDraftSupportPhone] = useState(
+    storeSettings.supportPhone
+  );
+  const [draftSupportEmail, setDraftSupportEmail] = useState(
+    storeSettings.supportEmail
+  );
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  useEffect(() => {
+    setDraftWhatsapp(storeSettings.whatsappNumber);
+    setDraftSupportPhone(storeSettings.supportPhone);
+    setDraftSupportEmail(storeSettings.supportEmail);
+  }, [storeSettings]);
 
   const loadOrders = async () => {
     setOrdersLoading(true);
@@ -296,6 +348,80 @@ export function AdminDashboard({
     }
   };
 
+  const handleSeedBlog = async () => {
+    setSeedingBlog(true);
+    setError(null);
+    try {
+      const count = await seedStarterBlog();
+      await onBlogChanged();
+      showNotice(`Published ${count} SEO blog articles to bazaar.pk Blog.`);
+    } catch {
+      setError('Failed to publish starter blog articles.');
+    } finally {
+      setSeedingBlog(false);
+    }
+  };
+
+  const handleSaveBlogPost = async (
+    input: BlogPostInput,
+    existingId?: string
+  ) => {
+    if (existingId) {
+      await updateBlogPost(existingId, input);
+      showNotice(`Updated article "${input.title}".`);
+    } else {
+      await createBlogPost(input);
+      showNotice(`Published article "${input.title}".`);
+    }
+    await onBlogChanged();
+  };
+
+  const handleDeleteBlogPost = async (postId: string) => {
+    try {
+      await deleteBlogPost(postId);
+      setConfirmDeletePostId(null);
+      await onBlogChanged();
+      showNotice('Blog article deleted.');
+    } catch {
+      setError('Unable to delete blog article.');
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    setError(null);
+    try {
+      const cleanedWa = draftWhatsapp
+        .trim()
+        .replace(/[^0-9+\-\s]/g, '')
+        .slice(0, 20);
+      const cleanedPhone = draftSupportPhone
+        .trim()
+        .replace(/[^0-9+\-\s]/g, '')
+        .slice(0, 24);
+      const cleanedEmail =
+        draftSupportEmail.trim().slice(0, 120) || 'support@bazaar.pk';
+      await saveStoreSettings({
+        whatsappNumber: cleanedWa,
+        supportPhone: cleanedPhone,
+        supportEmail: cleanedEmail,
+      });
+      await onSettingsChanged();
+      showNotice('Store contact & WhatsApp settings saved.');
+    } catch {
+      setError('Unable to save store settings. Check your number format.');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const previewWaDigits = normalizeWhatsAppDigits(draftWhatsapp);
+  const previewWaUrl = buildWhatsAppUrl(
+    draftWhatsapp,
+    'Assalam-o-Alaikum! Testing my bazaar.pk WhatsApp order link.'
+  );
+
   const maxStatusCount = Math.max(1, ...statusCounts.map((s) => s.count));
   const maxUnits = Math.max(1, ...categoryInventory.map((c) => c.units));
 
@@ -304,6 +430,10 @@ export function AdminDashboard({
       ? 'Overview'
       : tab === 'inventory'
       ? 'Inventory'
+      : tab === 'blog'
+      ? 'Blog & SEO'
+      : tab === 'settings'
+      ? 'Settings'
       : 'Orders';
 
   return (
@@ -319,6 +449,8 @@ export function AdminDashboard({
             { id: 'overview', label: 'Overview', icon: LayoutDashboard },
             { id: 'inventory', label: 'Inventory', icon: Boxes },
             { id: 'orders', label: 'Orders', icon: ClipboardList },
+            { id: 'blog', label: 'Blog', icon: BookOpen },
+            { id: 'settings', label: 'Settings', icon: Settings },
           ] as const
         ).map(({ id, label, icon: Icon }) => {
           const active = tab === id;
@@ -343,6 +475,11 @@ export function AdminDashboard({
               {id === 'inventory' && products.length > 0 && (
                 <span className="ml-auto font-mono-num text-xs">
                   {products.length}
+                </span>
+              )}
+              {id === 'blog' && blogPosts.length > 0 && (
+                <span className="ml-auto font-mono-num text-xs">
+                  {blogPosts.length}
                 </span>
               )}
             </button>
@@ -371,23 +508,28 @@ export function AdminDashboard({
           </div>
 
           <div className="flex items-center gap-2.5">
-            {isPreviewCatalog && !hasSeededMeta && (
-              <button
-                type="button"
-                disabled={seeding}
-                onClick={handleSeedCatalog}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-surface border border-emerald-brand text-emerald-brand rounded-md hover:bg-emerald-soft transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
-              >
-                <Database className="w-3.5 h-3.5" />
-                {seeding ? 'Publishing...' : 'Publish starter catalog'}
-              </button>
-            )}
+            {tab !== 'blog' &&
+              tab !== 'settings' &&
+              isPreviewCatalog &&
+              !hasSeededMeta && (
+                <button
+                  type="button"
+                  disabled={seeding}
+                  onClick={handleSeedCatalog}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-surface border border-emerald-brand text-emerald-brand rounded-md hover:bg-emerald-soft transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                >
+                  <Database className="w-3.5 h-3.5" />
+                  {seeding ? 'Publishing...' : 'Publish starter catalog'}
+                </button>
+              )}
 
             <button
               type="button"
               onClick={() => {
                 void loadOrders();
                 void onProductsChanged();
+                void onBlogChanged();
+                void onSettingsChanged();
               }}
               aria-label="Refresh data"
               className="w-9 h-9 flex items-center justify-center rounded-md border border-border-hairline bg-surface text-ink-muted hover:text-ink hover:bg-canvas cursor-pointer shrink-0"
@@ -395,14 +537,25 @@ export function AdminDashboard({
               <RefreshCw className="w-4 h-4" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => setEditingProduct(null)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[36px]"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add product
-            </button>
+            {tab === 'blog' ? (
+              <button
+                type="button"
+                onClick={() => setEditingPost(null)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[36px]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                New article
+              </button>
+            ) : tab !== 'settings' ? (
+              <button
+                type="button"
+                onClick={() => setEditingProduct(null)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[36px]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add product
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -909,6 +1062,243 @@ export function AdminDashboard({
               </div>
             </section>
           )}
+          {/* BLOG TAB */}
+          {tab === 'blog' && (
+            <section className="space-y-4">
+              {isPreviewBlog && (
+                <div className="p-4 rounded-lg bg-surface border border-border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-ink">
+                      Starter SEO blog articles are in preview mode
+                    </p>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      Publish these 3 buying guides to Firestore so you can edit
+                      them and add new Google-searchable posts anytime.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={seedingBlog}
+                    onClick={handleSeedBlog}
+                    className="px-4 py-2 text-xs font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                  >
+                    {seedingBlog ? 'Publishing...' : 'Publish 3 articles'}
+                  </button>
+                </div>
+              )}
+
+              <div className="bg-surface border border-border-hairline rounded-lg overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-canvas text-xs text-ink-muted border-b border-border-hairline">
+                      <tr>
+                        <th className="text-left font-medium px-5 py-3">Article</th>
+                        <th className="text-left font-medium px-4 py-3">Category</th>
+                        <th className="text-left font-medium px-4 py-3">Slug</th>
+                        <th className="text-left font-medium px-4 py-3">Status</th>
+                        <th className="text-right font-medium px-5 py-3">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border-hairline">
+                      {blogPosts.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={5}
+                            className="px-6 py-10 text-center text-ink-muted"
+                          >
+                            No blog articles yet. Click &ldquo;New article&rdquo;
+                            to write your first SEO guide.
+                          </td>
+                        </tr>
+                      ) : (
+                        blogPosts.map((post) => (
+                          <tr key={post.id} className="hover:bg-canvas/70">
+                            <td className="px-5 py-3">
+                              <p className="font-medium text-ink max-w-[300px] truncate">
+                                {post.title}
+                              </p>
+                              <p className="text-xs text-ink-muted">
+                                {post.readTimeMinutes} min read · {post.authorName}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3 text-xs text-ink-muted whitespace-nowrap">
+                              {post.category}
+                            </td>
+                            <td className="px-4 py-3 font-mono-num text-xs text-ink-muted whitespace-nowrap max-w-[200px] truncate">
+                              {post.slug}
+                            </td>
+                            <td className="px-4 py-3 text-xs whitespace-nowrap">
+                              {post.isPreview ? (
+                                <span className="text-ink-muted">Preview</span>
+                              ) : post.published ? (
+                                <span className="text-emerald-brand font-medium">
+                                  Published
+                                </span>
+                              ) : (
+                                <span className="text-amber-700 font-medium">
+                                  Draft
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-5 py-3 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingPost(post)}
+                                  aria-label={`Edit ${post.title}`}
+                                  className="w-8 h-8 flex items-center justify-center rounded text-ink-muted hover:text-ink hover:bg-stone cursor-pointer"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                {!post.isPreview &&
+                                  (confirmDeletePostId === post.id ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleDeleteBlogPost(post.id)
+                                      }
+                                      className="px-2 py-1 text-xs font-medium bg-red-700 text-white rounded hover:bg-red-800 cursor-pointer"
+                                    >
+                                      Confirm
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setConfirmDeletePostId(post.id)
+                                      }
+                                      aria-label={`Delete ${post.title}`}
+                                      className="w-8 h-8 flex items-center justify-center rounded text-ink-muted hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  ))}
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* SETTINGS TAB */}
+          {tab === 'settings' && (
+            <section className="max-w-2xl">
+              <form
+                onSubmit={handleSaveSettings}
+                className="bg-surface border border-border-hairline rounded-lg p-6 sm:p-8 space-y-6"
+              >
+                <div>
+                  <h2 className="font-display text-lg font-bold text-ink">
+                    WhatsApp &amp; Contact Settings
+                  </h2>
+                  <p className="text-sm text-ink-muted mt-1 leading-relaxed">
+                    Add your business WhatsApp number so shoppers can send
+                    pre-filled orders directly from product pages and checkout
+                    receipts, and reach you from the footer or floating support
+                    button.
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="store-whatsapp"
+                      className="block text-xs font-semibold text-ink uppercase tracking-wide mb-1.5"
+                    >
+                      WhatsApp order number
+                    </label>
+                    <input
+                      id="store-whatsapp"
+                      type="text"
+                      maxLength={20}
+                      value={draftWhatsapp}
+                      onChange={(e) => setDraftWhatsapp(e.target.value)}
+                      placeholder="e.g. 0300 1234567 or 923001234567"
+                      className="w-full h-11 px-3.5 text-sm font-mono-num bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                    />
+                    <p className="text-xs text-ink-muted mt-1.5">
+                      Pakistani numbers starting with <span className="font-mono-num">03</span> are
+                      converted automatically to <span className="font-mono-num">92...</span> format.
+                      Leave blank to hide WhatsApp buttons on the storefront.
+                    </p>
+                  </div>
+
+                  {previewWaUrl && (
+                    <div className="p-3.5 rounded-md bg-canvas border border-border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="text-xs text-ink-muted">
+                        <span className="font-medium text-ink">Link preview:</span>{' '}
+                        <span className="font-mono-num">wa.me/{previewWaDigits}</span>
+                      </div>
+                      <a
+                        href={previewWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-brand hover:underline whitespace-nowrap"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Test WhatsApp link
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="store-support-phone"
+                      className="block text-xs font-semibold text-ink uppercase tracking-wide mb-1.5"
+                    >
+                      Public support phone (optional)
+                    </label>
+                    <input
+                      id="store-support-phone"
+                      type="text"
+                      maxLength={24}
+                      value={draftSupportPhone}
+                      onChange={(e) => setDraftSupportPhone(e.target.value)}
+                      placeholder="e.g. +92 300 1234567"
+                      className="w-full h-11 px-3.5 text-sm font-mono-num bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="store-support-email"
+                      className="block text-xs font-semibold text-ink uppercase tracking-wide mb-1.5"
+                    >
+                      Support email
+                    </label>
+                    <input
+                      id="store-support-email"
+                      type="email"
+                      maxLength={120}
+                      value={draftSupportEmail}
+                      onChange={(e) => setDraftSupportEmail(e.target.value)}
+                      placeholder="support@bazaar.pk"
+                      className="w-full h-11 px-3.5 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-xs text-ink-muted">
+                    Saved securely to Firestore and applied live across the store.
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={savingSettings}
+                    className="px-5 py-2.5 text-sm font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  >
+                    {savingSettings ? 'Saving...' : 'Save settings'}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
         </div>
       </main>
 
@@ -918,6 +1308,15 @@ export function AdminDashboard({
           product={editingProduct}
           onClose={() => setEditingProduct(undefined)}
           onSave={handleSaveProduct}
+        />
+      )}
+
+      {/* Blog Add/Edit Modal */}
+      {editingPost !== undefined && (
+        <BlogFormModal
+          post={editingPost}
+          onClose={() => setEditingPost(undefined)}
+          onSave={handleSaveBlogPost}
         />
       )}
 

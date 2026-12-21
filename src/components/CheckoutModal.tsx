@@ -3,11 +3,13 @@ import type { User } from 'firebase/auth';
 import {
   CheckCircle2,
   Lock,
+  MessageCircle,
   ShieldCheck,
   Truck,
   X,
 } from 'lucide-react';
 import {
+  buildWhatsAppUrl,
   calculateDeliveryFee,
   DELIVERY_OPTIONS,
   formatPKR,
@@ -34,6 +36,7 @@ interface CheckoutModalProps {
   open: boolean;
   items: CartItem[];
   user: User | null;
+  whatsappNumber?: string;
   onClose: () => void;
   onSignIn: () => Promise<void>;
   onOrderComplete: (order: Order) => void;
@@ -44,6 +47,7 @@ export function CheckoutModal({
   open,
   items,
   user,
+  whatsappNumber,
   onClose,
   onSignIn,
   onOrderComplete,
@@ -310,20 +314,43 @@ export function CheckoutModal({
             )}
 
             <div className="mt-8 flex flex-wrap gap-3">
+              {whatsappNumber &&
+                (() => {
+                  const lines = confirmedOrder.items
+                    .map(
+                      (i) =>
+                        `• ${i.quantity}x ${i.title} (${formatPKR(i.price * i.quantity)})`
+                    )
+                    .join('\n');
+                  const msg = `Assalam-o-Alaikum! New order on bazaar.pk:\nOrder #: ${confirmedOrder.orderNumber}\nName: ${confirmedOrder.shippingName}\nPhone: ${confirmedOrder.shippingPhone}\nCity: ${confirmedOrder.shippingCity}\nAddress: ${confirmedOrder.shippingAddress}\nDelivery: ${getDeliveryLabel(confirmedOrder.deliveryMethod)}\nPayment: ${getPaymentLabel(confirmedOrder.paymentMethod)}\n\nItems:\n${lines}\n\nTotal: ${formatPKR(confirmedOrder.total)}`;
+                  const waUrl = buildWhatsAppUrl(whatsappNumber, msg);
+                  if (!waUrl) return null;
+                  return (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors whitespace-nowrap"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      Send order on WhatsApp
+                    </a>
+                  );
+                })()}
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   onViewOrders();
                 }}
-                className="px-6 py-2.5 text-sm font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors cursor-pointer"
+                className="px-6 py-2.5 text-sm font-medium bg-surface border border-ink text-ink rounded-md hover:bg-stone transition-colors cursor-pointer"
               >
                 View my orders
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 py-2.5 text-sm font-medium bg-surface border border-border-hairline text-ink rounded-md hover:bg-stone transition-colors cursor-pointer"
+                className="px-6 py-2.5 text-sm font-medium bg-surface border border-border-hairline text-ink-muted rounded-md hover:text-ink hover:bg-stone transition-colors cursor-pointer"
               >
                 Continue shopping
               </button>

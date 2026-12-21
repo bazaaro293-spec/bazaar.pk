@@ -65,6 +65,17 @@ export function Header({
           </button>
           <button
             type="button"
+            onClick={() => onNavigate('blog')}
+            className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+              activeView === 'blog'
+                ? 'text-ink border-emerald-brand'
+                : 'border-transparent hover:text-ink'
+            }`}
+          >
+            Blog
+          </button>
+          <button
+            type="button"
             onClick={() => onNavigate('orders')}
             className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
               activeView === 'orders'

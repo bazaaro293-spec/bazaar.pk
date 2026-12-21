@@ -1,17 +1,27 @@
-import type { AppView, Category } from '../types';
+import { buildWhatsAppUrl, type AppView, type Category, type StoreSettings } from '../types';
 
 interface FooterProps {
+  storeSettings: StoreSettings;
   onNavigate: (view: AppView) => void;
   onSelectCategory: (cat: Category | 'All') => void;
 }
 
-export function Footer({ onNavigate, onSelectCategory }: FooterProps) {
+export function Footer({
+  storeSettings,
+  onNavigate,
+  onSelectCategory,
+}: FooterProps) {
   const goCategory = (cat: Category | 'All') => {
     onNavigate('store');
     onSelectCategory(cat);
     const el = document.getElementById('catalog');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
+
+  const waUrl = buildWhatsAppUrl(
+    storeSettings.whatsappNumber,
+    'Assalam-o-Alaikum! I have a question about bazaar.pk.'
+  );
 
   return (
     <footer className="border-t border-border-hairline bg-surface mt-12">
@@ -57,15 +67,60 @@ export function Footer({ onNavigate, onSelectCategory }: FooterProps) {
               <li>
                 <button
                   type="button"
+                  onClick={() => onNavigate('blog')}
+                  className="hover:text-ink transition-colors cursor-pointer"
+                >
+                  Buying Guides &amp; Blog
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
                   onClick={() => onNavigate('orders')}
                   className="hover:text-ink transition-colors cursor-pointer"
                 >
                   Track an order
                 </button>
               </li>
-              <li>Cash on Delivery across Pakistan</li>
-              <li>Free standard shipping over Rs. 5,000</li>
-              <li>support@bazaar.pk</li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('returns')}
+                  className="hover:text-ink transition-colors cursor-pointer"
+                >
+                  Return &amp; Refund Policy
+                </button>
+              </li>
+              {waUrl && (
+                <li>
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-brand font-medium hover:underline"
+                  >
+                    WhatsApp Support
+                  </a>
+                </li>
+              )}
+              {storeSettings.supportPhone && (
+                <li className="font-mono-num text-xs text-ink">
+                  <a
+                    href={`tel:${storeSettings.supportPhone.replace(/\s+/g, '')}`}
+                    className="hover:underline"
+                  >
+                    {storeSettings.supportPhone}
+                  </a>
+                </li>
+              )}
+              <li>
+                <a
+                  href={`mailto:${storeSettings.supportEmail || 'support@bazaar.pk'}`}
+                  className="hover:text-ink transition-colors"
+                >
+                  {storeSettings.supportEmail || 'support@bazaar.pk'}
+                </a>
+              </li>
             </ul>
           </div>
         </div>
