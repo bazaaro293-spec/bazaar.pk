@@ -525,9 +525,7 @@ function BazaarApp() {
       {activeView === 'orders' && (
         <OrdersView
           user={user}
-          onSignIn={() => {
-            void handleSignIn().catch(() => {});
-          }}
+          onSignIn={handleSignIn}
           onShopNow={() => {
             setActiveView('store');
             window.scrollTo({ top: 0, behavior: 'smooth' });

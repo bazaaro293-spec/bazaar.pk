@@ -33,6 +33,34 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+export function getAuthErrorMessage(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code)
+      : '';
+  const host =
+    typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+
+  switch (code) {
+    case 'auth/unauthorized-domain':
+      return `Google Sign-In is not enabled for ${host} yet. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`;
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.';
+    case 'auth/popup-closed-by-user':
+      return 'The Google sign-in window was closed before finishing. Please try again.';
+    case 'auth/cancelled-popup-request':
+      return 'A sign-in window is already open. Please close it and try again.';
+    case 'auth/network-request-failed':
+      return 'Network error during sign-in. Please check your internet connection and try again.';
+    case 'auth/operation-not-allowed':
+      return 'Google Sign-In is disabled in your Firebase Authentication settings.';
+    default:
+      return code
+        ? `Sign-in failed (${code}). Please try again.`
+        : 'Sign-in was cancelled or blocked. Please try again.';
+  }
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

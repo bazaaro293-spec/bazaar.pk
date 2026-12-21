@@ -8,11 +8,12 @@ import {
   getPaymentLabel,
   type Order,
 } from '../types';
+import { getAuthErrorMessage } from '../lib/firebase';
 import { cancelMyOrder, fetchMyOrders } from '../lib/storeService';
 
 interface OrdersViewProps {
   user: User | null;
-  onSignIn: () => void;
+  onSignIn: () => Promise<void>;
   onShopNow: () => void;
 }
 
@@ -29,6 +30,7 @@ export function OrdersView({ user, onSignIn, onShopNow }: OrdersViewProps) {
   const [loading, setLoading] = useState(false);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -106,11 +108,27 @@ export function OrdersView({ user, onSignIn, onShopNow }: OrdersViewProps) {
           </p>
           <button
             type="button"
-            onClick={onSignIn}
-            className="px-6 py-2.5 text-sm font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors cursor-pointer"
+            disabled={signingIn}
+            onClick={async () => {
+              setSigningIn(true);
+              setError(null);
+              try {
+                await onSignIn();
+              } catch (err) {
+                setError(getAuthErrorMessage(err));
+              } finally {
+                setSigningIn(false);
+              }
+            }}
+            className="px-6 py-2.5 text-sm font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors cursor-pointer disabled:opacity-60"
           >
-            Sign in with Google
+            {signingIn ? 'Signing in...' : 'Sign in with Google'}
           </button>
+          {error && (
+            <p className="mt-4 max-w-md mx-auto p-3 rounded-md bg-red-50 border border-red-200 text-xs text-red-800">
+              {error}
+            </p>
+          )}
         </div>
       ) : loading ? (
         <div className="space-y-4">
