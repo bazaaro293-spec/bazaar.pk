@@ -531,6 +531,14 @@
           "maxLength": 3000,
           "description": "Serialized JSON array for custom collection labels, taglines, banners, and visibility."
         },
+        "ordersEnabled": {
+          "type": "boolean",
+          "description": "When false, temporarily pauses new checkout orders on the storefront."
+        },
+        "maintenanceMode": {
+          "type": "boolean",
+          "description": "When true, displays a maintenance notice to visitors while admin stays accessible."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
@@ -592,6 +600,55 @@
         }
       },
       "required": ["title", "subtitle", "badge", "ctaLabel", "body", "updatedAt"]
+    },
+    "PageView": {
+      "title": "PageView",
+      "description": "Anonymous storefront visit record for owner traffic analytics (no PII).",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Relative storefront path or query view."
+        },
+        "pageLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Readable page or collection name."
+        },
+        "device": {
+          "type": "string",
+          "enum": ["mobile", "desktop"],
+          "description": "Visitor device category."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["Direct", "Google", "WhatsApp", "Instagram", "Facebook", "TikTok", "Other"],
+          "description": "Detected traffic referrer source."
+        },
+        "visitorKey": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Anonymous browser token used for unique visitor counts."
+        },
+        "dayKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar day key in YYYY-MM-DD format."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the visit."
+        }
+      },
+      "required": ["path", "pageLabel", "device", "source", "visitorKey", "dayKey", "createdAt"]
     }
   },
   "firestore": {
@@ -626,6 +683,10 @@
     "/sitePages/{pageId}": {
       "schema": { "$ref": "#/entities/SitePage" },
       "description": "Publicly readable editable page copy (home, about, policy, returns) managed strictly by admins."
+    },
+    "/pageViews/{viewId}": {
+      "schema": { "$ref": "#/entities/PageView" },
+      "description": "Anonymous page view records created by visitors and read/deleted strictly by admins."
     }
   }
 }

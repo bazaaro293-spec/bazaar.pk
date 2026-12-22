@@ -25,6 +25,7 @@ import {
   type Order,
   type OrderItem,
   type OrderStatus,
+  type PageViewRecord,
   type PaymentMethod,
   type PaymentStatus,
   type Product,
@@ -33,6 +34,7 @@ import {
   type SitePageId,
   type SitePagesMap,
   type StoreSettings,
+  type TrafficSource,
   type UserProfile,
 } from '../types';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
@@ -273,9 +275,10 @@ export interface PlaceOrderInput {
 
 export async function placeOrder(input: PlaceOrderInput): Promise<Order> {
   const user = auth.currentUser;
-  if (!user || !user.email) {
-    throw new Error('Please sign in with Google to place an order.');
-  }
+  const isSignedInVerified = Boolean(user && user.email && user.emailVerified);
+  const orderUserId = isSignedInVerified && user ? user.uid : 'guest';
+  const orderEmail =
+    isSignedInVerified && user?.email ? user.email : 'guest@bazaar.pk';
 
   const orderItems: OrderItem[] = input.items
     .slice(0, MAX_LENGTHS.maxOrderItems)
@@ -315,8 +318,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<Order> {
 
   const docData: Record<string, unknown> = {
     orderNumber,
-    userId: user.uid,
-    customerEmail: user.email,
+    userId: orderUserId,
+    customerEmail: orderEmail,
     shippingName: clampString(input.shippingName, MAX_LENGTHS.shippingName),
     shippingPhone: clampString(input.shippingPhone, MAX_LENGTHS.shippingPhone),
     shippingAddress: clampString(
@@ -348,8 +351,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<Order> {
     return {
       id: orderId,
       orderNumber,
-      userId: user.uid,
-      customerEmail: user.email,
+      userId: orderUserId,
+      customerEmail: orderEmail,
       shippingName: docData.shippingName as string,
       shippingPhone: docData.shippingPhone as string,
       shippingAddress: docData.shippingAddress as string,
@@ -704,6 +707,8 @@ export async function fetchStoreSettings(): Promise<StoreSettings> {
           ? data.themeRadius
           : 'rounded',
       collectionConfigJson: data.collectionConfigJson ?? '',
+      ordersEnabled: data.ordersEnabled !== false,
+      maintenanceMode: Boolean(data.maintenanceMode),
     };
   } catch {
     return DEFAULT_STORE_SETTINGS;
@@ -767,6 +772,8 @@ export async function saveStoreSettings(settings: StoreSettings): Promise<void> 
       themeInk: cleanHex(settings.themeInk),
       themeRadius: radius,
       collectionConfigJson: (settings.collectionConfigJson || '').slice(0, 3000),
+      ordersEnabled: settings.ordersEnabled !== false,
+      maintenanceMode: Boolean(settings.maintenanceMode),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -836,5 +843,115 @@ export async function saveSitePage(
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+// ---------------------------------------------------------
+// Anonymous Traffic & Visitor Analytics (No PII)
+// ---------------------------------------------------------
+const VISITOR_STORAGE_KEY = 'bazaar_pk_vid_v1';
+
+function getOrCreateVisitorKey(): string {
+  try {
+    const existing = window.localStorage.getItem(VISITOR_STORAGE_KEY);
+    if (existing && /^[a-zA-Z0-9_-]{4,64}$/.test(existing)) {
+      return existing;
+    }
+    const created = `v-${Date.now().toString(36)}-${Math.random()
+      .toString(36)
+      .slice(2, 10)}`;
+    window.localStorage.setItem(VISITOR_STORAGE_KEY, created);
+    return created;
+  } catch {
+    return `v-${Date.now().toString(36)}`;
+  }
+}
+
+function detectTrafficSource(): TrafficSource {
+  try {
+    const ref = (document.referrer || '').toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const utm = (params.get('utm_source') || '').toLowerCase();
+    const combined = `${ref} ${utm}`;
+    if (!ref && !utm) return 'Direct';
+    if (combined.includes('google.')) return 'Google';
+    if (combined.includes('whatsapp') || combined.includes('wa.me')) return 'WhatsApp';
+    if (combined.includes('instagram')) return 'Instagram';
+    if (combined.includes('facebook') || combined.includes('fb.')) return 'Facebook';
+    if (combined.includes('tiktok')) return 'TikTok';
+    return 'Other';
+  } catch {
+    return 'Direct';
+  }
+}
+
+function detectDevice(): 'mobile' | 'desktop' {
+  if (typeof window === 'undefined') return 'desktop';
+  return window.innerWidth < 768 ? 'mobile' : 'desktop';
+}
+
+function getTodayKey(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export async function recordPageView(
+  rawPath: string,
+  rawLabel: string
+): Promise<void> {
+  const cleanPath = (rawPath || '/').trim().slice(0, 120) || '/';
+  const cleanLabel = (rawLabel || 'Home').trim().slice(0, 60) || 'Home';
+  const viewId = `pv-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 7)}`;
+  try {
+    await setDoc(doc(db, 'pageViews', viewId), {
+      path: cleanPath,
+      pageLabel: cleanLabel,
+      device: detectDevice(),
+      source: detectTrafficSource(),
+      visitorKey: getOrCreateVisitorKey(),
+      dayKey: getTodayKey(),
+      createdAt: serverTimestamp(),
+    });
+  } catch {
+    // Analytics must never interrupt shopping or surface user errors
+  }
+}
+
+export async function fetchRecentPageViews(
+  maxRows = 250
+): Promise<PageViewRecord[]> {
+  const path = 'pageViews';
+  try {
+    const q = query(
+      collection(db, path),
+      orderBy('createdAt', 'desc'),
+      limit(maxRows)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<PageViewRecord, 'id'>),
+    }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function clearPageViews(viewIds: string[]): Promise<void> {
+  if (viewIds.length === 0) return;
+  try {
+    const chunk = viewIds.slice(0, 200);
+    const batch = writeBatch(db);
+    for (const id of chunk) {
+      batch.delete(doc(db, 'pageViews', id));
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, 'pageViews');
   }
 }

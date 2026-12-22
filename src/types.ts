@@ -485,6 +485,28 @@ export interface StoreSettings {
   themeInk?: string;
   themeRadius?: ThemeRadius;
   collectionConfigJson?: string;
+  ordersEnabled?: boolean;
+  maintenanceMode?: boolean;
+}
+
+export type TrafficSource =
+  | 'Direct'
+  | 'Google'
+  | 'WhatsApp'
+  | 'Instagram'
+  | 'Facebook'
+  | 'TikTok'
+  | 'Other';
+
+export interface PageViewRecord {
+  id: string;
+  path: string;
+  pageLabel: string;
+  device: 'mobile' | 'desktop';
+  source: TrafficSource;
+  visitorKey: string;
+  dayKey: string;
+  createdAt?: Timestamp | Date | null;
 }
 
 export const LIVE_STORE_URL = 'https://bazaar-pk-7o66.netlify.app';
@@ -499,7 +521,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   ogImageUrl: '',
   storeName: 'bazaar.pk',
   liveDomain: LIVE_STORE_URL,
-  googleSiteVerification: '',
+  googleSiteVerification: 'mh1sFY9jX4foJXGtZlpkv94Z0ynPh-E_2TwocrZxeVI',
   robotsTxt: '',
   seoNoIndex: false,
   localSeoCity: 'Karachi, Pakistan',
@@ -510,6 +532,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   themeInk: '#0a0a0a',
   themeRadius: 'rounded',
   collectionConfigJson: '',
+  ordersEnabled: true,
+  maintenanceMode: false,
 };
 
 export function normalizeWhatsAppDigits(raw: string): string {

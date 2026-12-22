@@ -204,7 +204,7 @@ service cloud.firestore {
           'defaultSeoTitle', 'defaultSeoDescription', 'defaultSeoKeywords', 'ogImageUrl',
           'storeName', 'liveDomain', 'googleSiteVerification', 'robotsTxt', 'seoNoIndex', 'localSeoCity',
           'themePreset', 'themeAccent', 'themeCanvas', 'themeSurface', 'themeInk', 'themeRadius',
-          'collectionConfigJson',
+          'collectionConfigJson', 'ordersEnabled', 'maintenanceMode',
           'updatedAt'
         ])
         && data.whatsappNumber is string && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9+\\-\\s]*$')
@@ -227,6 +227,8 @@ service cloud.firestore {
         && (!('themeInk' in data) || (data.themeInk is string && data.themeInk.size() <= 12 && data.themeInk.matches('^(#[0-9a-fA-F]{6})?$')))
         && (!('themeRadius' in data) || (data.themeRadius is string && data.themeRadius in ['sharp', 'rounded', 'soft']))
         && (!('collectionConfigJson' in data) || (data.collectionConfigJson is string && data.collectionConfigJson.size() <= 3000))
+        && (!('ordersEnabled' in data) || data.ordersEnabled is bool)
+        && (!('maintenanceMode' in data) || data.maintenanceMode is bool)
         && data.updatedAt is timestamp;
     }
 
@@ -250,6 +252,22 @@ service cloud.firestore {
         && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
         && (!('seoKeywords' in data) || (data.seoKeywords is string && data.seoKeywords.size() <= 300))
         && data.updatedAt is timestamp;
+    }
+
+    function isValidPageView(data) {
+      return data.keys().hasAll([
+          'path', 'pageLabel', 'device', 'source', 'visitorKey', 'dayKey', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'path', 'pageLabel', 'device', 'source', 'visitorKey', 'dayKey', 'createdAt'
+        ])
+        && data.path is string && data.path.size() >= 1 && data.path.size() <= 120
+        && data.pageLabel is string && data.pageLabel.size() >= 1 && data.pageLabel.size() <= 60
+        && data.device is string && data.device in ['mobile', 'desktop']
+        && data.source is string && data.source in ['Direct', 'Google', 'WhatsApp', 'Instagram', 'Facebook', 'TikTok', 'Other']
+        && data.visitorKey is string && data.visitorKey.size() >= 4 && data.visitorKey.size() <= 64 && data.visitorKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.dayKey is string && data.dayKey.size() == 10 && data.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.createdAt is timestamp;
     }
 
     // ---------------------------------------------------------
@@ -295,11 +313,17 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
 
-      allow create: if isVerifiedUser()
-        && isValidId(orderId)
+      allow create: if isValidId(orderId)
         && isValidOrder(incoming())
-        && incoming().userId == request.auth.uid
-        && incoming().customerEmail == request.auth.token.email
+        && (
+          // Signed-in customer order
+          (isVerifiedUser()
+            && incoming().userId == request.auth.uid
+            && incoming().customerEmail == request.auth.token.email) ||
+          // Direct guest order (no login required; readable ONLY by admin)
+          (incoming().userId == 'guest'
+            && incoming().customerEmail == 'guest@bazaar.pk')
+        )
         && incoming().status == 'Pending'
         && (
           (incoming().paymentMethod == 'cod' && incoming().paymentStatus == 'Awaiting COD') ||
@@ -329,12 +353,13 @@ service cloud.firestore {
         && incoming().deliveryFee == existing().deliveryFee
         && incoming().total == existing().total
         && (
-          // Action: Admin fulfillment update
+          // Action: Admin fulfillment update (confirm, ship, deliver, cancel)
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
             'status', 'paymentStatus', 'trackingNumber', 'notes', 'updatedAt'
           ])) ||
-          // Action: Customer cancels own Pending order (locked once Shipped/Delivered/Cancelled)
-          (existing().userId == request.auth.uid
+          // Action: Signed-in customer cancels own Pending order (never guests)
+          (existing().userId != 'guest'
+            && existing().userId == request.auth.uid
             && existing().status == 'Pending'
             && incoming().status == 'Cancelled'
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
@@ -437,6 +462,19 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && isAdmin();
       allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 9. Anonymous Traffic Analytics (Public Create, Admin Read/Delete)
+    // ---------------------------------------------------------
+    match /pageViews/{viewId} {
+      allow get: if isVerifiedUser() && isValidId(viewId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isValidId(viewId)
+        && isValidPageView(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(viewId) && isAdmin();
     }
   }
 }

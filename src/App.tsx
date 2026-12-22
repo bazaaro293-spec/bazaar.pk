@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -33,6 +33,7 @@ import {
   fetchBlogPosts,
   fetchProducts,
   fetchStoreSettings,
+  recordPageView,
 } from './lib/storeService';
 import { applyPageSeo } from './lib/seo';
 import { applyStoreTheme } from './lib/theme';
@@ -168,6 +169,43 @@ function BazaarApp() {
   useEffect(() => {
     applyStoreTheme(storeSettings);
   }, [storeSettings]);
+
+  const trackedViewsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (activeView === 'admin') return;
+    if (catalogLoading) return;
+    const qs = new URLSearchParams(window.location.search).toString();
+    const currentPath = qs ? `/?${qs}` : '/';
+    if (trackedViewsRef.current.has(currentPath)) return;
+    trackedViewsRef.current.add(currentPath);
+
+    const pageLabel = detailProduct
+      ? `Product: ${detailProduct.category}`
+      : activeView === 'about'
+      ? 'About Us'
+      : activeView === 'policy'
+      ? 'Store Policy'
+      : activeView === 'returns'
+      ? 'Return Policy'
+      : activeView === 'blog'
+      ? activeBlogPost
+        ? 'Blog Article'
+        : 'Blog'
+      : activeView === 'orders'
+      ? 'Order Tracking'
+      : selectedCategory !== 'All'
+      ? `Collection: ${selectedCategory}`
+      : 'Home';
+
+    void recordPageView(currentPath, pageLabel);
+  }, [
+    activeView,
+    selectedCategory,
+    detailProduct,
+    activeBlogPost,
+    catalogLoading,
+  ]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -424,7 +462,31 @@ function BazaarApp() {
         }}
       />
 
-      {activeView === 'store' && (
+      {activeView !== 'admin' && storeSettings.maintenanceMode && !isAdmin ? (
+        <main className="flex-1 flex items-center justify-center px-4 py-20 bg-canvas">
+          <div className="max-w-md w-full bg-surface border border-border-hairline rounded-2xl p-8 text-center space-y-4">
+            <h1 className="font-display text-2xl font-bold text-ink">
+              {storeSettings.storeName || 'bazaar.pk'} is updating
+            </h1>
+            <p className="text-sm text-ink-muted leading-relaxed">
+              We are adding new products and updates right now. Please check back shortly or contact us on WhatsApp.
+            </p>
+            {floatingWaUrl && (
+              <a
+                href={floatingWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#25D366] text-[#072613] text-sm font-bold hover:bg-[#1fb858] transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                Chat on WhatsApp ({storeSettings.whatsappNumber})
+              </a>
+            )}
+          </div>
+        </main>
+      ) : null}
+
+      {activeView === 'store' && (!storeSettings.maintenanceMode || isAdmin) && (
         <main className="flex-1">
           <HeroSection
             homePage={sitePages.home}
@@ -735,6 +797,7 @@ function BazaarApp() {
         items={cart}
         user={user}
         whatsappNumber={storeSettings.whatsappNumber}
+        ordersEnabled={storeSettings.ordersEnabled !== false}
         onClose={() => setCheckoutOpen(false)}
         onSignIn={handleSignIn}
         onOrderComplete={handleOrderComplete}

@@ -38,6 +38,7 @@ interface CheckoutModalProps {
   items: CartItem[];
   user: User | null;
   whatsappNumber?: string;
+  ordersEnabled?: boolean;
   onClose: () => void;
   onSignIn: () => Promise<void>;
   onOrderComplete: (order: Order) => void;
@@ -49,6 +50,7 @@ export function CheckoutModal({
   items,
   user,
   whatsappNumber,
+  ordersEnabled = true,
   onClose,
   onSignIn,
   onOrderComplete,
@@ -187,11 +189,9 @@ export function CheckoutModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) {
+    if (!ordersEnabled) {
       setError(
-        draftWhatsAppUrl
-          ? 'Use "Order on WhatsApp" below to order without signing in, or sign in with Google.'
-          : 'Please sign in with Google to place your order.'
+        'Orders are temporarily paused by the store owner. Please message us on WhatsApp or try again shortly.'
       );
       return;
     }
@@ -215,7 +215,7 @@ export function CheckoutModal({
         notes: notes.trim(),
       });
 
-      if (saveAddress && user.email) {
+      if (saveAddress && user && user.email) {
         saveUserProfile(user.uid, user.email, {
           displayName: name,
           phone,
@@ -232,8 +232,8 @@ export function CheckoutModal({
     } catch (err) {
       setError(
         err instanceof Error
-          ? err.message.includes('permission')
-            ? 'Your account could not verify this order. Please sign out and back in with a verified Google account.'
+          ? err.message.includes('permission') || err.message.includes('Missing')
+            ? 'Could not save your order right now. Please check your details and try again, or send on WhatsApp.'
             : err.message
           : 'Unable to place order right now.'
       );
@@ -259,7 +259,7 @@ export function CheckoutModal({
           <div className="flex items-center gap-2.5">
             <Lock className="w-4 h-4 text-emerald-brand" />
             <h2 className="font-display text-lg font-bold text-ink">
-              {confirmedOrder ? 'Order confirmed' : 'Secure checkout'}
+              {confirmedOrder ? 'Order received' : 'Checkout'}
             </h2>
           </div>
           <button
@@ -272,17 +272,17 @@ export function CheckoutModal({
           </button>
         </div>
 
-        {/* Confirmed Receipt */}
+        {/* Received Receipt (Pending owner confirmation) */}
         {confirmedOrder ? (
           <div className="p-6 sm:p-10 max-w-2xl mx-auto">
             <div className="flex items-center gap-3 mb-4">
               <CheckCircle2 className="w-8 h-8 text-emerald-brand shrink-0" />
               <div>
                 <h3 className="font-display text-2xl font-bold text-ink">
-                  Order {confirmedOrder.orderNumber} confirmed
+                  Order {confirmedOrder.orderNumber} received
                 </h3>
                 <p className="text-sm text-ink-muted">
-                  Preparing your shipment for {confirmedOrder.shippingCity}.
+                  Status: <strong className="text-ink">Pending confirmation</strong> — we will confirm and dispatch to {confirmedOrder.shippingCity}.
                 </p>
               </div>
             </div>
@@ -417,31 +417,29 @@ export function CheckoutModal({
           >
             {/* Left: Form */}
             <div className="lg:col-span-7 p-6 sm:p-8 space-y-8 border-b lg:border-b-0 lg:border-r border-border-hairline">
-              {!user && (
-                <div className="p-5 rounded-lg bg-canvas border border-border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              {!ordersEnabled && (
+                <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-900">
+                  New website orders are temporarily paused. Please tap WhatsApp below for help.
+                </div>
+              )}
+
+              {!user && ordersEnabled && (
+                <div className="p-4 rounded-lg bg-canvas border border-border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-ink">
-                      {draftWhatsAppUrl
-                        ? 'Order on WhatsApp without signing in'
-                        : 'Sign in to place your order'}
+                      Quick checkout — no login required
                     </p>
                     <p className="text-xs text-ink-muted mt-0.5">
-                      {draftWhatsAppUrl
-                        ? 'Fill your delivery details below and tap Order on WhatsApp, or sign in with Google to track orders on bazaar.pk.'
-                        : 'Required for secure order tracking and delivery updates.'}
+                      Fill your details and place your order directly, or sign in with Google to track order history online.
                     </p>
                   </div>
                   <button
                     type="button"
                     disabled={signingIn}
                     onClick={handleSignIn}
-                    className={`px-5 py-2.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 ${
-                      draftWhatsAppUrl
-                        ? 'bg-surface border border-ink text-ink hover:bg-stone'
-                        : 'bg-emerald-brand text-white hover:bg-emerald-brand-hover'
-                    }`}
+                    className="px-4 py-2 text-xs font-semibold rounded-md bg-surface border border-border-hairline text-ink hover:bg-stone transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
                   >
-                    {signingIn ? 'Signing in...' : 'Sign in with Google'}
+                    {signingIn ? 'Signing in...' : 'Google Sign-In (optional)'}
                   </button>
                 </div>
               )}
@@ -762,76 +760,36 @@ export function CheckoutModal({
                 </div>
               )}
 
-              {!user ? (
-                <div className="space-y-2.5">
-                  {draftWhatsAppUrl ? (
-                    <>
-                      <a
-                        href={draftWhatsAppUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={handleWhatsAppClick}
-                        className="w-full h-12 inline-flex items-center justify-center gap-2 text-sm font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors"
-                      >
-                        <MessageCircle className="w-4 h-4 shrink-0" />
-                        <span>Order on WhatsApp · {formatPKR(total)}</span>
-                      </a>
-                      <button
-                        type="button"
-                        disabled={signingIn}
-                        onClick={handleSignIn}
-                        className="w-full h-10 text-xs font-medium bg-surface border border-border-hairline text-ink rounded-md hover:bg-stone transition-colors disabled:opacity-60 cursor-pointer"
-                      >
-                        {signingIn
-                          ? 'Signing in...'
-                          : 'Or sign in with Google to track on website'}
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={signingIn}
-                      onClick={handleSignIn}
-                      className="w-full h-12 text-sm font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors disabled:opacity-60 cursor-pointer"
-                    >
-                      {signingIn
-                        ? 'Signing in...'
-                        : `Sign in with Google to order · ${formatPKR(total)}`}
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  <button
-                    type="submit"
-                    disabled={submitting || items.length === 0}
-                    className="w-full h-12 text-sm font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              <div className="space-y-2.5">
+                <button
+                  type="submit"
+                  disabled={submitting || items.length === 0 || !ordersEnabled}
+                  className="w-full h-12 text-sm font-semibold bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {!ordersEnabled
+                    ? 'Orders temporarily paused'
+                    : submitting
+                    ? 'Saving your order...'
+                    : `Place order · ${formatPKR(total)}`}
+                </button>
+                {draftWhatsAppUrl && (
+                  <a
+                    href={draftWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleWhatsAppClick}
+                    className="w-full h-11 inline-flex items-center justify-center gap-2 text-xs font-semibold bg-[#25D366] text-[#072613] rounded-md hover:bg-[#1fb858] transition-colors"
                   >
-                    {submitting
-                      ? 'Placing secure order...'
-                      : `Place order · ${formatPKR(total)}`}
-                  </button>
-                  {draftWhatsAppUrl && (
-                    <a
-                      href={draftWhatsAppUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={handleWhatsAppClick}
-                      className="w-full h-10 inline-flex items-center justify-center gap-2 text-xs font-medium bg-surface border border-ink text-ink rounded-md hover:bg-stone transition-colors"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                      <span>Send order on WhatsApp instead</span>
-                    </a>
-                  )}
-                </div>
-              )}
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    <span>Send order on WhatsApp</span>
+                  </a>
+                )}
+              </div>
 
               <div className="mt-4 flex items-center justify-center gap-2 text-xs text-ink-muted">
                 <ShieldCheck className="w-4 h-4 text-emerald-brand shrink-0" />
                 <span>
-                  {!user && draftWhatsAppUrl
-                    ? 'Direct WhatsApp order — no login required'
-                    : 'Encrypted order record & owner-isolated privacy'}
+                  Every order stays Pending until confirmed by bazaar.pk
                 </span>
               </div>
             </div>

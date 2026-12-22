@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   BookOpen,
   Boxes,
+  CheckCircle2,
   ClipboardList,
   Database,
   ExternalLink,
@@ -73,9 +75,11 @@ import { SeoManagerPanel, type SeoSection } from './SeoManagerPanel';
 import { ThemeStudioPanel } from './ThemeStudioPanel';
 import { CollectionsManagerPanel } from './CollectionsManagerPanel';
 import { DomainPanel } from './DomainPanel';
+import { AnalyticsPanel } from './AnalyticsPanel';
 
 export type AdminTab =
   | 'overview'
+  | 'analytics'
   | 'inventory'
   | 'orders'
   | 'collections'
@@ -470,6 +474,26 @@ export function AdminDashboard({
     }
   };
 
+  const handleQuickConfirmOrder = async (order: Order) => {
+    try {
+      await updateOrderFulfillment(
+        order,
+        {
+          status: 'Confirmed',
+          paymentStatus: order.paymentStatus,
+          trackingNumber: order.trackingNumber || '',
+          notes: order.notes || '',
+          deductInventory: true,
+        },
+        products
+      );
+      await Promise.all([loadOrders(), onProductsChanged()]);
+      showNotice(`Order ${order.orderNumber} confirmed.`);
+    } catch {
+      setError(`Could not confirm order ${order.orderNumber}.`);
+    }
+  };
+
   useEffect(() => {
     setDraftPage({ ...sitePages[selectedPageId] });
   }, [selectedPageId, sitePages]);
@@ -520,6 +544,8 @@ export function AdminDashboard({
   const tabTitle =
     tab === 'overview'
       ? 'Overview'
+      : tab === 'analytics'
+      ? 'Traffic & Analytics'
       : tab === 'inventory'
       ? 'Products'
       : tab === 'collections'
@@ -568,6 +594,7 @@ export function AdminDashboard({
       heading: 'Store',
       items: [
         { key: 'overview', label: 'Overview', tab: 'overview', icon: LayoutDashboard },
+        { key: 'analytics', label: 'Traffic & Analytics', tab: 'analytics', icon: Activity },
         { key: 'orders', label: 'Orders', tab: 'orders', icon: ClipboardList, badge: orders.length },
         { key: 'inventory', label: 'Products', tab: 'inventory', icon: Boxes, badge: products.length },
         { key: 'collections', label: 'Collections', tab: 'collections', icon: FolderKanban },
@@ -1272,7 +1299,8 @@ export function AdminDashboard({
                           <th className="text-left font-medium px-4 py-3">Delivery</th>
                           <th className="text-left font-medium px-4 py-3">Payment</th>
                           <th className="text-left font-medium px-4 py-3">Status</th>
-                          <th className="text-right font-medium px-5 py-3">Total</th>
+                          <th className="text-right font-medium px-4 py-3">Total</th>
+                          <th className="text-right font-medium px-5 py-3">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border-hairline">
@@ -1284,6 +1312,11 @@ export function AdminDashboard({
                           >
                             <td className="px-5 py-3 font-mono-num font-semibold text-ink whitespace-nowrap">
                               {order.orderNumber}
+                              {order.userId === 'guest' && (
+                                <span className="ml-2 text-[10px] font-sans font-medium text-ink-muted">
+                                  Guest
+                                </span>
+                              )}
                             </td>
                             <td className="px-4 py-3 text-xs text-ink-muted whitespace-nowrap">
                               {formatDate(order.createdAt)}
@@ -1293,7 +1326,7 @@ export function AdminDashboard({
                                 {order.shippingName}
                               </p>
                               <p className="text-xs text-ink-muted">
-                                {order.shippingCity}
+                                {order.shippingCity} · {order.shippingPhone}
                               </p>
                             </td>
                             <td className="px-4 py-3 text-xs text-ink-muted whitespace-nowrap">
@@ -1315,8 +1348,31 @@ export function AdminDashboard({
                             >
                               {order.status}
                             </td>
-                            <td className="px-5 py-3 text-right font-mono-num font-semibold text-ink whitespace-nowrap">
+                            <td className="px-4 py-3 text-right font-mono-num font-semibold text-ink whitespace-nowrap">
                               {formatPKR(order.total)}
+                            </td>
+                            <td
+                              className="px-5 py-3 text-right whitespace-nowrap"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {order.status === 'Pending' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleQuickConfirmOrder(order)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-md bg-emerald-brand text-white hover:bg-emerald-brand-hover transition-colors cursor-pointer"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  Confirm
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => openOrderDrawer(order)}
+                                  className="text-xs font-medium text-ink-muted hover:text-ink underline underline-offset-2 cursor-pointer"
+                                >
+                                  Manage
+                                </button>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -1740,6 +1796,18 @@ export function AdminDashboard({
             <DomainPanel
               storeSettings={storeSettings}
               onSettingsChanged={onSettingsChanged}
+              onNotice={showNotice}
+              onError={setError}
+            />
+          )}
+
+          {/* TRAFFIC & ANALYTICS TAB */}
+          {tab === 'analytics' && (
+            <AnalyticsPanel
+              orders={orders}
+              storeSettings={storeSettings}
+              onSettingsChanged={onSettingsChanged}
+              onOpenOrders={() => openSection('orders')}
               onNotice={showNotice}
               onError={setError}
             />

@@ -116,8 +116,6 @@ export function applyPageSeo(params: {
   const verificationToken = storeSettings?.googleSiteVerification?.trim();
   if (verificationToken) {
     setMeta('name', 'google-site-verification', verificationToken);
-  } else {
-    removeMeta('name', 'google-site-verification');
   }
 
   const homeSeoTitle = sitePages?.home?.seoTitle?.trim();
