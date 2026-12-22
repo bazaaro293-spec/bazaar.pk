@@ -14,11 +14,12 @@ const app = initializeApp(firebaseConfig);
 function createFirestoreClient(): Firestore {
   const databaseId = firebaseConfig.firestoreDatabaseId;
   try {
-    // Use long polling so Firestore stays reachable behind proxies, iframes, and strict networks
+    // Auto-detect long polling so fast connections stay on WebChannel while restricted proxies fall back safely
     return initializeFirestore(
       app,
       {
-        experimentalForceLongPolling: true,
+        experimentalAutoDetectLongPolling: true,
+        experimentalLongPollingOptions: { timeoutSeconds: 15 },
         ignoreUndefinedProperties: true,
       },
       databaseId
@@ -121,6 +122,11 @@ async function testConnection() {
   );
   if (!hasConfig) {
     console.error('Please check your Firebase configuration.');
+    return;
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    console.warn('Browser is offline; Firestore will sync automatically once reconnected.');
     return;
   }
 
