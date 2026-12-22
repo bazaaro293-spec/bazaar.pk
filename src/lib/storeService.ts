@@ -687,16 +687,43 @@ export async function fetchStoreSettings(): Promise<StoreSettings> {
       defaultSeoDescription: data.defaultSeoDescription ?? '',
       defaultSeoKeywords: data.defaultSeoKeywords ?? '',
       ogImageUrl: data.ogImageUrl ?? '',
+      storeName: data.storeName?.trim() || DEFAULT_STORE_SETTINGS.storeName,
+      liveDomain: data.liveDomain?.trim() || DEFAULT_STORE_SETTINGS.liveDomain,
+      googleSiteVerification: data.googleSiteVerification ?? '',
+      robotsTxt: data.robotsTxt ?? '',
+      seoNoIndex: Boolean(data.seoNoIndex),
+      localSeoCity:
+        data.localSeoCity?.trim() || DEFAULT_STORE_SETTINGS.localSeoCity,
+      themePreset: data.themePreset || 'mono',
+      themeAccent: data.themeAccent || '#0a0a0a',
+      themeCanvas: data.themeCanvas || '#fafafa',
+      themeSurface: data.themeSurface || '#ffffff',
+      themeInk: data.themeInk || '#0a0a0a',
+      themeRadius:
+        data.themeRadius === 'sharp' || data.themeRadius === 'soft'
+          ? data.themeRadius
+          : 'rounded',
+      collectionConfigJson: data.collectionConfigJson ?? '',
     };
   } catch {
     return DEFAULT_STORE_SETTINGS;
   }
 }
 
+function cleanHex(val?: string): string {
+  if (!val) return '';
+  const trimmed = val.trim();
+  return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed : '';
+}
+
 export async function saveStoreSettings(settings: StoreSettings): Promise<void> {
   const path = 'storeSettings/contact';
   const cleanPhone = (val: string, max: number) =>
     val.trim().replace(/[^0-9+\-\s]/g, '').slice(0, max);
+  const radius =
+    settings.themeRadius === 'sharp' || settings.themeRadius === 'soft'
+      ? settings.themeRadius
+      : 'rounded';
   try {
     await setDoc(doc(db, 'storeSettings', 'contact'), {
       whatsappNumber: cleanPhone(settings.whatsappNumber, 20),
@@ -718,6 +745,28 @@ export async function saveStoreSettings(settings: StoreSettings): Promise<void> 
         MAX_LENGTHS.seoKeywords
       ),
       ogImageUrl: clampString(settings.ogImageUrl || '', MAX_LENGTHS.imageUrl),
+      storeName: clampString(
+        settings.storeName || DEFAULT_STORE_SETTINGS.storeName || 'bazaar.pk',
+        80
+      ),
+      liveDomain: clampString(
+        settings.liveDomain || DEFAULT_STORE_SETTINGS.liveDomain || '',
+        160
+      ),
+      googleSiteVerification: clampString(
+        settings.googleSiteVerification || '',
+        160
+      ),
+      robotsTxt: clampString(settings.robotsTxt || '', 1200),
+      seoNoIndex: Boolean(settings.seoNoIndex),
+      localSeoCity: clampString(settings.localSeoCity || 'Karachi, Pakistan', 80),
+      themePreset: clampString(settings.themePreset || 'mono', 32),
+      themeAccent: cleanHex(settings.themeAccent),
+      themeCanvas: cleanHex(settings.themeCanvas),
+      themeSurface: cleanHex(settings.themeSurface),
+      themeInk: cleanHex(settings.themeInk),
+      themeRadius: radius,
+      collectionConfigJson: (settings.collectionConfigJson || '').slice(0, 3000),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

@@ -10,8 +10,9 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { MessageCircle, X } from 'lucide-react';
+import { Lock, LogOut, MessageCircle, ShieldAlert, X } from 'lucide-react';
 import {
+  ADMIN_EMAIL,
   buildWhatsAppUrl,
   CATEGORIES,
   DEFAULT_STORE_SETTINGS,
@@ -25,7 +26,7 @@ import {
   type SitePagesMap,
   type StoreSettings,
 } from './types';
-import { auth, googleProvider } from './lib/firebase';
+import { auth, getAuthErrorMessage, googleProvider } from './lib/firebase';
 import {
   checkIsAdmin,
   fetchAllSitePages,
@@ -34,6 +35,7 @@ import {
   fetchStoreSettings,
 } from './lib/storeService';
 import { applyPageSeo } from './lib/seo';
+import { applyStoreTheme } from './lib/theme';
 import { PREVIEW_PRODUCTS } from './lib/starterCatalog';
 import { PREVIEW_BLOG_POSTS } from './lib/starterBlog';
 import { DEFAULT_SITE_PAGES } from './lib/defaultSitePages';
@@ -72,6 +74,8 @@ function BazaarApp() {
   const [activeView, setActiveView] = useState<AppView>('store');
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminAuthError, setAdminAuthError] = useState<string | null>(null);
+  const [adminSigningIn, setAdminSigningIn] = useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [isPreviewCatalog, setIsPreviewCatalog] = useState(false);
@@ -162,9 +166,14 @@ function BazaarApp() {
   }, [loadBlog, isAdmin]);
 
   useEffect(() => {
+    applyStoreTheme(storeSettings);
+  }, [storeSettings]);
+
+  useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
+        setAdminAuthError(null);
         void checkIsAdmin(
           currentUser.uid,
           currentUser.email,
@@ -172,7 +181,6 @@ function BazaarApp() {
         ).then(setIsAdmin);
       } else {
         setIsAdmin(false);
-        setActiveView((prev) => (prev === 'admin' ? 'store' : prev));
       }
     });
     return unsubscribe;
@@ -217,6 +225,8 @@ function BazaarApp() {
       setActiveView('policy');
     } else if (view === 'returns') {
       setActiveView('returns');
+    } else if (view === 'admin') {
+      setActiveView('admin');
     } else if (view === 'blog' || params.get('blog')) {
       setActiveView('blog');
     }
@@ -399,6 +409,7 @@ function BazaarApp() {
         isAdmin={isAdmin}
         user={user}
         cartCount={cartCount}
+        collectionConfigJson={storeSettings.collectionConfigJson}
         onNavigate={(view) => {
           setActiveView(view);
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -417,6 +428,7 @@ function BazaarApp() {
         <main className="flex-1">
           <HeroSection
             homePage={sitePages.home}
+            collectionConfigJson={storeSettings.collectionConfigJson}
             onExploreCatalog={handleExploreCatalog}
             onSelectCollection={(cat) => {
               setSelectedCategory(cat);
@@ -443,6 +455,7 @@ function BazaarApp() {
             loading={catalogLoading}
             selectedCategory={selectedCategory}
             isAdmin={isAdmin}
+            collectionConfigJson={storeSettings.collectionConfigJson}
             onSelectCategory={setSelectedCategory}
             onViewProduct={setDetailProduct}
             onAddToCart={(p) => handleAddToCart(p, 1)}
@@ -550,6 +563,96 @@ function BazaarApp() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         />
+      )}
+
+      {activeView === 'admin' && !isAdmin && (
+        <main className="flex-1 flex items-center justify-center px-4 py-16 bg-canvas">
+          <div className="w-full max-w-md bg-surface border border-border-hairline rounded-2xl p-8 text-center shadow-xs space-y-5">
+            <div className="w-12 h-12 rounded-xl bg-emerald-soft text-emerald-brand flex items-center justify-center mx-auto">
+              {user ? (
+                <ShieldAlert className="w-6 h-6 text-red-700" />
+              ) : (
+                <Lock className="w-6 h-6" />
+              )}
+            </div>
+
+            {!user ? (
+              <>
+                <div className="space-y-2">
+                  <h1 className="font-display text-2xl font-bold text-ink">
+                    {storeSettings.storeName || 'bazaar.pk'} Private Admin
+                  </h1>
+                  <p className="text-sm text-ink-muted leading-relaxed">
+                    Sign in with the owner Google account (
+                    <span className="font-semibold text-ink">{ADMIN_EMAIL}</span>
+                    ) to manage products, orders, SEO, themes, collections, and
+                    your Netlify domain.
+                  </p>
+                </div>
+
+                {adminAuthError && (
+                  <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 text-left">
+                    {adminAuthError}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={adminSigningIn}
+                  onClick={async () => {
+                    setAdminAuthError(null);
+                    setAdminSigningIn(true);
+                    try {
+                      await handleSignIn();
+                    } catch (err) {
+                      setAdminAuthError(getAuthErrorMessage(err));
+                    } finally {
+                      setAdminSigningIn(false);
+                    }
+                  }}
+                  className="w-full py-3 px-5 rounded-lg bg-emerald-brand text-white text-sm font-semibold hover:bg-emerald-brand-hover transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  {adminSigningIn ? 'Signing in...' : 'Sign in with Google'}
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <h1 className="font-display text-2xl font-bold text-ink">
+                    Access Restricted
+                  </h1>
+                  <p className="text-sm text-ink-muted leading-relaxed">
+                    You are signed in as{' '}
+                    <span className="font-semibold text-ink">{user.email}</span>.
+                    Only{' '}
+                    <span className="font-semibold text-ink">{ADMIN_EMAIL}</span>{' '}
+                    can open this private admin panel.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-ink text-white text-sm font-semibold hover:bg-neutral-800 transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Sign out &amp; switch account
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveView('store');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="text-xs font-medium text-ink-muted hover:text-ink underline underline-offset-4 cursor-pointer"
+            >
+              Back to storefront
+            </button>
+          </div>
+        </main>
       )}
 
       {activeView === 'admin' && isAdmin && (

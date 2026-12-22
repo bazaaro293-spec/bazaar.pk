@@ -202,6 +202,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'whatsappNumber', 'supportPhone', 'supportEmail',
           'defaultSeoTitle', 'defaultSeoDescription', 'defaultSeoKeywords', 'ogImageUrl',
+          'storeName', 'liveDomain', 'googleSiteVerification', 'robotsTxt', 'seoNoIndex', 'localSeoCity',
+          'themePreset', 'themeAccent', 'themeCanvas', 'themeSurface', 'themeInk', 'themeRadius',
+          'collectionConfigJson',
           'updatedAt'
         ])
         && data.whatsappNumber is string && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9+\\-\\s]*$')
@@ -211,6 +214,19 @@ service cloud.firestore {
         && (!('defaultSeoDescription' in data) || (data.defaultSeoDescription is string && data.defaultSeoDescription.size() <= 320))
         && (!('defaultSeoKeywords' in data) || (data.defaultSeoKeywords is string && data.defaultSeoKeywords.size() <= 300))
         && (!('ogImageUrl' in data) || (data.ogImageUrl is string && data.ogImageUrl.size() <= 300))
+        && (!('storeName' in data) || (data.storeName is string && data.storeName.size() <= 80))
+        && (!('liveDomain' in data) || (data.liveDomain is string && data.liveDomain.size() <= 160))
+        && (!('googleSiteVerification' in data) || (data.googleSiteVerification is string && data.googleSiteVerification.size() <= 160))
+        && (!('robotsTxt' in data) || (data.robotsTxt is string && data.robotsTxt.size() <= 1200))
+        && (!('seoNoIndex' in data) || data.seoNoIndex is bool)
+        && (!('localSeoCity' in data) || (data.localSeoCity is string && data.localSeoCity.size() <= 80))
+        && (!('themePreset' in data) || (data.themePreset is string && data.themePreset.size() <= 32))
+        && (!('themeAccent' in data) || (data.themeAccent is string && data.themeAccent.size() <= 12 && data.themeAccent.matches('^(#[0-9a-fA-F]{6})?$')))
+        && (!('themeCanvas' in data) || (data.themeCanvas is string && data.themeCanvas.size() <= 12 && data.themeCanvas.matches('^(#[0-9a-fA-F]{6})?$')))
+        && (!('themeSurface' in data) || (data.themeSurface is string && data.themeSurface.size() <= 12 && data.themeSurface.matches('^(#[0-9a-fA-F]{6})?$')))
+        && (!('themeInk' in data) || (data.themeInk is string && data.themeInk.size() <= 12 && data.themeInk.matches('^(#[0-9a-fA-F]{6})?$')))
+        && (!('themeRadius' in data) || (data.themeRadius is string && data.themeRadius in ['sharp', 'rounded', 'soft']))
+        && (!('collectionConfigJson' in data) || (data.collectionConfigJson is string && data.collectionConfigJson.size() <= 3000))
         && data.updatedAt is timestamp;
     }
 

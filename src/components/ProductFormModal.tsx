@@ -12,6 +12,7 @@ import {
 
 interface ProductFormModalProps {
   product: Product | null;
+  defaultCategory?: Category;
   onClose: () => void;
   onSave: (input: ProductInput, existingId?: string) => Promise<void>;
 }
@@ -27,6 +28,7 @@ const STUDIO_VISUAL_OPTIONS = [
 
 export function ProductFormModal({
   product,
+  defaultCategory,
   onClose,
   onSave,
 }: ProductFormModalProps) {
@@ -34,7 +36,7 @@ export function ProductFormModal({
   const [sku, setSku] = useState(product?.sku ?? '');
   const [brand, setBrand] = useState(product?.brand ?? '');
   const [category, setCategory] = useState<Category>(
-    product?.category ?? 'Kitchen'
+    product?.category ?? defaultCategory ?? 'Kitchen'
   );
   const [price, setPrice] = useState(product ? String(product.price) : '');
   const [compareAtPrice, setCompareAtPrice] = useState(

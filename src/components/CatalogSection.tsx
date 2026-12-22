@@ -10,10 +10,9 @@ import {
   X,
 } from 'lucide-react';
 import {
-  COLLECTION_META,
   formatPKR,
   matchesCollection,
-  STOREFRONT_COLLECTIONS,
+  resolveCollections,
   type Category,
   type Product,
 } from '../types';
@@ -24,6 +23,7 @@ interface CatalogSectionProps {
   loading: boolean;
   selectedCategory: Category | 'All';
   isAdmin: boolean;
+  collectionConfigJson?: string;
   onSelectCategory: (cat: Category | 'All') => void;
   onViewProduct: (product: Product) => void;
   onAddToCart: (product: Product) => void;
@@ -48,6 +48,7 @@ export function CatalogSection({
   loading,
   selectedCategory,
   isAdmin,
+  collectionConfigJson,
   onSelectCategory,
   onViewProduct,
   onAddToCart,
@@ -60,6 +61,16 @@ export function CatalogSection({
   const [expressOnly, setExpressOnly] = useState(false);
   const [addedId, setAddedId] = useState<string | null>(null);
 
+  const resolvedCollections = useMemo(
+    () => resolveCollections(collectionConfigJson),
+    [collectionConfigJson]
+  );
+
+  const visibleCollections = useMemo(
+    () => resolvedCollections.filter((c) => c.visible),
+    [resolvedCollections]
+  );
+
   const activeProducts = useMemo(
     () => products.filter((item) => item.active),
     [products]
@@ -68,7 +79,7 @@ export function CatalogSection({
   // Any live products whose category is NOT covered by the 6 primary collections or their aliases
   const extraCategories = useMemo(() => {
     const covered = new Set<Category>();
-    for (const meta of COLLECTION_META) {
+    for (const meta of resolvedCollections) {
       covered.add(meta.category);
       meta.aliases.forEach((a) => covered.add(a));
     }
@@ -79,11 +90,11 @@ export function CatalogSection({
       }
     }
     return found;
-  }, [activeProducts]);
+  }, [activeProducts, resolvedCollections]);
 
   const filterBarCategories = useMemo<readonly (Category | 'All')[]>(
-    () => ['All', ...STOREFRONT_COLLECTIONS, ...extraCategories],
-    [extraCategories]
+    () => ['All', ...visibleCollections.map((c) => c.category), ...extraCategories],
+    [visibleCollections, extraCategories]
   );
 
   const isSectionedOverview =
@@ -114,8 +125,8 @@ export function CatalogSection({
     () =>
       selectedCategory === 'All'
         ? null
-        : COLLECTION_META.find((m) => m.category === selectedCategory) ?? null,
-    [selectedCategory]
+        : resolvedCollections.find((m) => m.category === selectedCategory) ?? null,
+    [selectedCategory, resolvedCollections]
   );
 
   const handleQuickAdd = (e: React.MouseEvent, product: Product) => {
@@ -291,7 +302,7 @@ export function CatalogSection({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-            {COLLECTION_META.map((col) => {
+            {visibleCollections.map((col) => {
               const count = activeProducts.filter((p) =>
                 matchesCollection(p.category, col.category)
               ).length;
@@ -476,7 +487,7 @@ export function CatalogSection({
       ) : isSectionedOverview ? (
         /* Separate Dedicated Section for Every Collection */
         <div className="space-y-14">
-          {COLLECTION_META.map((col) => {
+          {visibleCollections.map((col) => {
             const sectionId = `collection-${col.category
               .toLowerCase()
               .replace(/[^a-z0-9]/g, '-')}`;

@@ -6,16 +6,23 @@ import {
   Database,
   ExternalLink,
   FileText,
+  FolderKanban,
   Globe,
+  Globe2,
   LayoutDashboard,
+  MapPin,
+  Menu,
   MessageCircle,
   Minus,
+  Palette,
   Pencil,
   Plus,
   RefreshCw,
   Search,
   Settings,
+  Share2,
   Trash2,
+  Wrench,
   X,
 } from 'lucide-react';
 import {
@@ -31,6 +38,7 @@ import {
   PAYMENT_STATUSES,
   type BlogPost,
   type BlogPostInput,
+  type Category,
   type Order,
   type OrderStatus,
   type PaymentStatus,
@@ -61,15 +69,21 @@ import {
 import { ProductVisual } from './ProductVisual';
 import { ProductFormModal } from './ProductFormModal';
 import { BlogFormModal } from './BlogFormModal';
-import { SeoManagerPanel } from './SeoManagerPanel';
+import { SeoManagerPanel, type SeoSection } from './SeoManagerPanel';
+import { ThemeStudioPanel } from './ThemeStudioPanel';
+import { CollectionsManagerPanel } from './CollectionsManagerPanel';
+import { DomainPanel } from './DomainPanel';
 
 export type AdminTab =
   | 'overview'
   | 'inventory'
   | 'orders'
+  | 'collections'
   | 'seo'
   | 'blog'
   | 'pages'
+  | 'theme'
+  | 'domain'
   | 'settings';
 
 interface AdminDashboardProps {
@@ -116,6 +130,12 @@ export function AdminDashboard({
   onBackToStore,
 }: AdminDashboardProps) {
   const [tab, setTab] = useState<AdminTab>(initialTab || 'overview');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [seoInitialSection, setSeoInitialSection] =
+    useState<SeoSection>('google');
+  const [addProductCategory, setAddProductCategory] = useState<
+    Category | undefined
+  >(undefined);
   const [selectedPageId, setSelectedPageId] = useState<SitePageId>(
     initialPageId || 'home'
   );
@@ -501,107 +521,268 @@ export function AdminDashboard({
     tab === 'overview'
       ? 'Overview'
       : tab === 'inventory'
-      ? 'Inventory'
+      ? 'Products'
+      : tab === 'collections'
+      ? 'Collections'
       : tab === 'seo'
-      ? 'SEO Manager'
+      ? seoInitialSection === 'google'
+        ? 'Google SEO'
+        : seoInitialSection === 'technical'
+        ? 'Technical SEO'
+        : seoInitialSection === 'social'
+        ? 'Social / OG SEO'
+        : 'Local / PK SEO'
       : tab === 'blog'
-      ? 'Blog & SEO'
+      ? 'Blog'
       : tab === 'pages'
-      ? 'Pages & Copy'
+      ? 'Pages'
+      : tab === 'theme'
+      ? 'Theme Studio'
+      : tab === 'domain'
+      ? 'Domain & Netlify'
       : tab === 'settings'
       ? 'Settings'
       : 'Orders';
 
+  const openSection = (nextTab: AdminTab, seoSection?: SeoSection) => {
+    setTab(nextTab);
+    if (seoSection) {
+      setSeoInitialSection(seoSection);
+    }
+    setMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navGroups: {
+    heading: string;
+    items: {
+      key: string;
+      label: string;
+      tab: AdminTab;
+      seoSection?: SeoSection;
+      icon: typeof LayoutDashboard;
+      badge?: number;
+    }[];
+  }[] = [
+    {
+      heading: 'Store',
+      items: [
+        { key: 'overview', label: 'Overview', tab: 'overview', icon: LayoutDashboard },
+        { key: 'orders', label: 'Orders', tab: 'orders', icon: ClipboardList, badge: orders.length },
+        { key: 'inventory', label: 'Products', tab: 'inventory', icon: Boxes, badge: products.length },
+        { key: 'collections', label: 'Collections', tab: 'collections', icon: FolderKanban },
+        { key: 'pages', label: 'Pages', tab: 'pages', icon: FileText },
+        { key: 'blog', label: 'Blog', tab: 'blog', icon: BookOpen, badge: blogPosts.length },
+      ],
+    },
+    {
+      heading: 'SEO Suite',
+      items: [
+        { key: 'seo-google', label: 'Google SEO', tab: 'seo', seoSection: 'google', icon: Globe },
+        { key: 'seo-tech', label: 'Technical SEO', tab: 'seo', seoSection: 'technical', icon: Wrench },
+        { key: 'seo-social', label: 'Social / OG SEO', tab: 'seo', seoSection: 'social', icon: Share2 },
+        { key: 'seo-local', label: 'Local / PK SEO', tab: 'seo', seoSection: 'local', icon: MapPin },
+      ],
+    },
+    {
+      heading: 'Design & Domain',
+      items: [
+        { key: 'theme', label: 'Theme Studio', tab: 'theme', icon: Palette },
+        { key: 'domain', label: 'Domain & Netlify', tab: 'domain', icon: Globe2 },
+        { key: 'settings', label: 'Settings', tab: 'settings', icon: Settings },
+      ],
+    },
+  ];
+
+  const isNavActive = (itemTab: AdminTab, itemSeo?: SeoSection) => {
+    if (itemTab === 'seo') {
+      return tab === 'seo' && seoInitialSection === itemSeo;
+    }
+    return tab === itemTab;
+  };
+
+  const showAddProduct =
+    tab === 'overview' ||
+    tab === 'inventory' ||
+    tab === 'orders' ||
+    tab === 'collections';
+
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-canvas flex flex-col lg:flex-row">
-      {/* Sidebar */}
-      <aside className="lg:w-[248px] shrink-0 bg-surface border-b lg:border-b-0 lg:border-r border-border-hairline p-4 lg:p-5 flex lg:flex-col gap-2 overflow-x-auto">
-        <p className="hidden lg:block text-xs font-semibold text-ink-muted uppercase tracking-wide px-3 mb-2">
-          bazaar.pk cPanel
-        </p>
+    <div className="min-h-[calc(100vh-4rem)] bg-canvas flex flex-col lg:flex-row relative">
+      {/* Desktop Grouped Sidebar */}
+      <aside className="hidden lg:flex lg:w-[256px] shrink-0 bg-surface border-r border-border-hairline p-5 flex-col gap-5">
+        <div className="px-2">
+          <p className="font-display text-base font-bold text-ink">
+            bazaar.pk cPanel
+          </p>
+          <p className="text-xs text-ink-muted mt-0.5">
+            Private store console
+          </p>
+        </div>
 
-        {(
-          [
-            { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-            { id: 'inventory', label: 'Inventory', icon: Boxes },
-            { id: 'orders', label: 'Orders', icon: ClipboardList },
-            { id: 'seo', label: 'SEO Manager', icon: Globe },
-            { id: 'blog', label: 'Blog', icon: BookOpen },
-            { id: 'pages', label: 'Pages', icon: FileText },
-            { id: 'settings', label: 'Settings', icon: Settings },
-          ] as const
-        ).map(({ id, label, icon: Icon }) => {
-          const active = tab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                active
-                  ? 'bg-emerald-soft text-emerald-brand'
-                  : 'text-ink-muted hover:text-ink hover:bg-canvas'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{label}</span>
-              {id === 'orders' && orders.length > 0 && (
-                <span className="ml-auto font-mono-num text-xs">
-                  {orders.length}
-                </span>
-              )}
-              {id === 'inventory' && products.length > 0 && (
-                <span className="ml-auto font-mono-num text-xs">
-                  {products.length}
-                </span>
-              )}
-              {id === 'blog' && blogPosts.length > 0 && (
-                <span className="ml-auto font-mono-num text-xs">
-                  {blogPosts.length}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        <div className="space-y-5 flex-1">
+          {navGroups.map((group) => (
+            <div key={group.heading} className="space-y-1">
+              <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider px-2.5 mb-1.5">
+                {group.heading}
+              </p>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = isNavActive(item.tab, item.seoSection);
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => openSection(item.tab, item.seoSection)}
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-emerald-soft text-emerald-brand font-semibold'
+                        : 'text-ink-muted hover:text-ink hover:bg-canvas'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{item.label}</span>
+                    {typeof item.badge === 'number' && item.badge > 0 && (
+                      <span className="ml-auto font-mono-num text-xs">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
 
-        <div className="hidden lg:block mt-auto pt-5 border-t border-border-hairline">
+        <div className="pt-4 border-t border-border-hairline">
           <button
             type="button"
             onClick={onBackToStore}
-            className="w-full text-left px-3 py-2 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
+            className="w-full text-left px-2.5 py-2 text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
           >
-            View live storefront
+            ← View live storefront
           </button>
         </div>
       </aside>
 
+      {/* 3-Line Hamburger Slide-Out Drawer (All Screen Sizes) */}
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation menu"
+        >
+          <div
+            className="fixed inset-0 bg-black/45"
+            onClick={() => setMenuOpen(false)}
+          />
+          <nav className="relative z-10 w-[290px] max-w-[85vw] bg-surface h-full border-r border-border-hairline flex flex-col shadow-xl">
+            <div className="px-5 py-4 border-b border-border-hairline flex items-center justify-between">
+              <div>
+                <p className="font-display text-base font-bold text-ink">
+                  bazaar.pk Menu
+                </p>
+                <p className="text-[11px] text-ink-muted">
+                  All store, SEO &amp; theme tools
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Close menu"
+                className="w-9 h-9 rounded-md border border-border-hairline flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-5 overflow-y-auto flex-1">
+              {navGroups.map((group) => (
+                <div key={group.heading} className="space-y-1">
+                  <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider px-3 mb-1.5">
+                    {group.heading}
+                  </p>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = isNavActive(item.tab, item.seoSection);
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => openSection(item.tab, item.seoSection)}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-emerald-brand text-white font-semibold'
+                            : 'text-ink hover:bg-canvas'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{item.label}</span>
+                        {typeof item.badge === 'number' && item.badge > 0 && (
+                          <span
+                            className={`ml-auto font-mono-num text-xs ${
+                              active ? 'text-white/90' : 'text-ink-muted'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+
+            <div className="p-4 border-t border-border-hairline">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onBackToStore();
+                }}
+                className="w-full py-2.5 px-4 rounded-lg border border-border-hairline bg-canvas text-xs font-semibold text-ink hover:border-ink cursor-pointer"
+              >
+                View live storefront
+              </button>
+            </div>
+          </nav>
+        </div>
+      )}
+
       {/* Main Content */}
       <main className="flex-1 min-w-0">
-        {/* Contextual Top Bar */}
-        <div className="bg-surface border-b border-border-hairline px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="text-sm">
-            <span className="text-ink-muted">cPanel</span>
-            <span className="mx-2 text-border-hairline">/</span>
-            <span className="font-semibold text-ink">{tabTitle}</span>
+        {/* Contextual Top Bar with 3-Line Hamburger Button */}
+        <div className="sticky top-16 z-30 bg-surface border-b border-border-hairline px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open admin menu"
+              className="w-10 h-10 rounded-lg border border-border-hairline bg-canvas flex items-center justify-center text-ink hover:border-ink hover:bg-stone transition-colors cursor-pointer shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="text-sm truncate">
+              <span className="text-ink-muted">Admin</span>
+              <span className="mx-2 text-border-hairline">/</span>
+              <span className="font-semibold text-ink">{tabTitle}</span>
+            </div>
           </div>
 
           <div className="flex items-center gap-2.5">
-            {tab !== 'blog' &&
-              tab !== 'pages' &&
-              tab !== 'seo' &&
-              tab !== 'settings' &&
-              isPreviewCatalog &&
-              !hasSeededMeta && (
-                <button
-                  type="button"
-                  disabled={seeding}
-                  onClick={handleSeedCatalog}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-surface border border-emerald-brand text-emerald-brand rounded-md hover:bg-emerald-soft transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
-                >
-                  <Database className="w-3.5 h-3.5" />
-                  {seeding ? 'Publishing...' : 'Publish starter catalog'}
-                </button>
-              )}
+            {showAddProduct && isPreviewCatalog && !hasSeededMeta && (
+              <button
+                type="button"
+                disabled={seeding}
+                onClick={handleSeedCatalog}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-surface border border-emerald-brand text-emerald-brand rounded-md hover:bg-emerald-soft transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              >
+                <Database className="w-3.5 h-3.5" />
+                {seeding ? 'Publishing...' : 'Publish starter catalog'}
+              </button>
+            )}
 
             <button
               type="button"
@@ -627,10 +808,13 @@ export function AdminDashboard({
                 <Plus className="w-3.5 h-3.5" />
                 New article
               </button>
-            ) : tab !== 'settings' && tab !== 'pages' && tab !== 'seo' ? (
+            ) : showAddProduct ? (
               <button
                 type="button"
-                onClick={() => setEditingProduct(null)}
+                onClick={() => {
+                  setAddProductCategory(undefined);
+                  setEditingProduct(null);
+                }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-emerald-brand text-white rounded-md hover:bg-emerald-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[36px]"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -1507,18 +1691,55 @@ export function AdminDashboard({
             </section>
           )}
 
-          {/* SEO MANAGER TAB */}
+          {/* COLLECTIONS TAB */}
+          {tab === 'collections' && (
+            <CollectionsManagerPanel
+              products={products}
+              storeSettings={storeSettings}
+              onSettingsChanged={onSettingsChanged}
+              onAddProduct={(category) => {
+                setAddProductCategory(category);
+                setEditingProduct(null);
+              }}
+              onNotice={showNotice}
+              onError={setError}
+            />
+          )}
+
+          {/* SEO SUITE TAB */}
           {tab === 'seo' && (
             <SeoManagerPanel
+              key={seoInitialSection}
               products={products}
               blogPosts={blogPosts}
               sitePages={sitePages}
               storeSettings={storeSettings}
               isPreviewCatalog={isPreviewCatalog}
+              initialSection={seoInitialSection}
               onProductsChanged={onProductsChanged}
               onPagesChanged={onPagesChanged}
               onSettingsChanged={onSettingsChanged}
-              onOpenBlogTab={() => setTab('blog')}
+              onOpenBlogTab={() => openSection('blog')}
+              onNotice={showNotice}
+              onError={setError}
+            />
+          )}
+
+          {/* THEME STUDIO TAB */}
+          {tab === 'theme' && (
+            <ThemeStudioPanel
+              storeSettings={storeSettings}
+              onSettingsChanged={onSettingsChanged}
+              onNotice={showNotice}
+              onError={setError}
+            />
+          )}
+
+          {/* DOMAIN & NETLIFY TAB */}
+          {tab === 'domain' && (
+            <DomainPanel
+              storeSettings={storeSettings}
+              onSettingsChanged={onSettingsChanged}
               onNotice={showNotice}
               onError={setError}
             />
@@ -1645,7 +1866,11 @@ export function AdminDashboard({
       {editingProduct !== undefined && (
         <ProductFormModal
           product={editingProduct}
-          onClose={() => setEditingProduct(undefined)}
+          defaultCategory={addProductCategory}
+          onClose={() => {
+            setEditingProduct(undefined);
+            setAddProductCategory(undefined);
+          }}
           onSave={handleSaveProduct}
         />
       )}

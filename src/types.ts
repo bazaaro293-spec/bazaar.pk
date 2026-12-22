@@ -397,6 +397,73 @@ export interface BlogPostInput {
   published: boolean;
 }
 
+export type ThemePresetId =
+  | 'mono'
+  | 'emerald'
+  | 'ivory'
+  | 'slate'
+  | 'obsidian'
+  | 'custom';
+
+export type ThemeRadius = 'sharp' | 'rounded' | 'soft';
+
+export interface CustomCollectionOverride {
+  category: Category;
+  label: string;
+  tagline: string;
+  bannerUrl: string;
+  visible: boolean;
+  order: number;
+}
+
+export function parseCollectionOverrides(
+  json?: string
+): CustomCollectionOverride[] {
+  if (!json || !json.trim()) return [];
+  try {
+    const parsed = JSON.parse(json) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (x): x is CustomCollectionOverride =>
+          Boolean(
+            x &&
+              typeof x === 'object' &&
+              typeof (x as CustomCollectionOverride).category === 'string'
+          )
+      )
+      .map((x, idx) => ({
+        category: x.category,
+        label: String(x.label || x.category).slice(0, 40),
+        tagline: String(x.tagline || '').slice(0, 140),
+        bannerUrl: String(x.bannerUrl || '').slice(0, 300),
+        visible: x.visible !== false,
+        order: Number.isFinite(Number(x.order)) ? Number(x.order) : idx,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function resolveCollections(
+  collectionConfigJson?: string
+): (CollectionMeta & { visible: boolean; order: number })[] {
+  const overrides = parseCollectionOverrides(collectionConfigJson);
+  const byCat = new Map(overrides.map((o) => [o.category, o]));
+  return COLLECTION_META.map((base, idx) => {
+    const ov = byCat.get(base.category);
+    if (!ov) return { ...base, visible: true, order: idx };
+    return {
+      ...base,
+      label: ov.label.trim() || base.label,
+      tagline: ov.tagline.trim() || base.tagline,
+      bannerUrl: ov.bannerUrl.trim() || base.bannerUrl,
+      visible: ov.visible !== false,
+      order: ov.order,
+    };
+  }).sort((a, b) => a.order - b.order);
+}
+
 export interface StoreSettings {
   whatsappNumber: string;
   supportPhone: string;
@@ -405,7 +472,22 @@ export interface StoreSettings {
   defaultSeoDescription?: string;
   defaultSeoKeywords?: string;
   ogImageUrl?: string;
+  storeName?: string;
+  liveDomain?: string;
+  googleSiteVerification?: string;
+  robotsTxt?: string;
+  seoNoIndex?: boolean;
+  localSeoCity?: string;
+  themePreset?: ThemePresetId;
+  themeAccent?: string;
+  themeCanvas?: string;
+  themeSurface?: string;
+  themeInk?: string;
+  themeRadius?: ThemeRadius;
+  collectionConfigJson?: string;
 }
+
+export const LIVE_STORE_URL = 'https://bazaar-pk-7o66.netlify.app';
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   whatsappNumber: '03065568912',
@@ -415,6 +497,19 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   defaultSeoDescription: '',
   defaultSeoKeywords: '',
   ogImageUrl: '',
+  storeName: 'bazaar.pk',
+  liveDomain: LIVE_STORE_URL,
+  googleSiteVerification: '',
+  robotsTxt: '',
+  seoNoIndex: false,
+  localSeoCity: 'Karachi, Pakistan',
+  themePreset: 'mono',
+  themeAccent: '#0a0a0a',
+  themeCanvas: '#fafafa',
+  themeSurface: '#ffffff',
+  themeInk: '#0a0a0a',
+  themeRadius: 'rounded',
+  collectionConfigJson: '',
 };
 
 export function normalizeWhatsAppDigits(raw: string): string {

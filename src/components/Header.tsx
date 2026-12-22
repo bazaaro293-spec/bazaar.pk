@@ -2,7 +2,7 @@ import type { User } from 'firebase/auth';
 import { ShoppingBag } from 'lucide-react';
 import {
   BRAND_LOGO_URL,
-  STOREFRONT_COLLECTIONS,
+  resolveCollections,
   type AppView,
   type Category,
 } from '../types';
@@ -13,6 +13,7 @@ interface HeaderProps {
   isAdmin: boolean;
   user: User | null;
   cartCount: number;
+  collectionConfigJson?: string;
   onNavigate: (view: AppView) => void;
   onSelectCategory: (category: Category | 'All') => void;
   onOpenCart: () => void;
@@ -26,12 +27,16 @@ export function Header({
   isAdmin,
   user,
   cartCount,
+  collectionConfigJson,
   onNavigate,
   onSelectCategory,
   onOpenCart,
   onSignIn,
   onSignOut,
 }: HeaderProps) {
+  const visibleCollections = resolveCollections(collectionConfigJson).filter(
+    (c) => c.visible
+  );
   const handleSelectCollection = (category: Category | 'All') => {
     onNavigate('store');
     onSelectCategory(category);
@@ -180,20 +185,21 @@ export function Header({
             >
               All Collections
             </button>
-            {STOREFRONT_COLLECTIONS.map((col) => {
-              const active = activeView === 'store' && selectedCategory === col;
+            {visibleCollections.map((col) => {
+              const active =
+                activeView === 'store' && selectedCategory === col.category;
               return (
                 <button
-                  key={col}
+                  key={col.category}
                   type="button"
-                  onClick={() => handleSelectCollection(col)}
+                  onClick={() => handleSelectCollection(col.category)}
                   className={`px-3 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-ink text-white'
                       : 'text-ink-muted hover:text-ink hover:bg-stone'
                   }`}
                 >
-                  {col}
+                  {col.label}
                 </button>
               );
             })}

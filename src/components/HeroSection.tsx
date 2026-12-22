@@ -10,13 +10,14 @@ import {
 } from 'lucide-react';
 import { HERO_IMAGE } from '../lib/starterCatalog';
 import {
-  COLLECTION_META,
+  resolveCollections,
   type Category,
   type SitePageContent,
 } from '../types';
 
 interface HeroSectionProps {
   homePage: SitePageContent;
+  collectionConfigJson?: string;
   onExploreCatalog: () => void;
   onSelectCollection: (cat: Category) => void;
   onTrackOrders: () => void;
@@ -41,6 +42,7 @@ interface BannerSlide {
 
 export function HeroSection({
   homePage,
+  collectionConfigJson,
   onExploreCatalog,
   onSelectCollection,
   onTrackOrders,
@@ -50,8 +52,11 @@ export function HeroSection({
   onOpenAdmin,
   onEditHome,
 }: HeroSectionProps) {
-  const slides = useMemo<BannerSlide[]>(
-    () => [
+  const slides = useMemo<BannerSlide[]>(() => {
+    const visibleCols = resolveCollections(collectionConfigJson).filter(
+      (c) => c.visible
+    );
+    return [
       {
         id: 'featured',
         label: 'Featured',
@@ -64,7 +69,7 @@ export function HeroSection({
           'Black and white showcase of wristwatch, oud perfume, gooseneck kettle, coffee press, handwoven cotton kurta, and ceramic vases',
         category: 'All',
       },
-      ...COLLECTION_META.map((col) => ({
+      ...visibleCols.map((col) => ({
         id: col.category,
         label: col.label,
         eyebrow: `${col.label} Collection`,
@@ -86,9 +91,8 @@ export function HeroSection({
         imageAlt: col.bannerAlt,
         category: col.category,
       })),
-    ],
-    [homePage.title, homePage.subtitle, homePage.ctaLabel]
-  );
+    ];
+  }, [homePage.title, homePage.subtitle, homePage.ctaLabel, collectionConfigJson]);
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);

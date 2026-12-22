@@ -463,6 +463,74 @@
           "maxLength": 300,
           "description": "Optional default OpenGraph/social share image URL or path."
         },
+        "storeName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Public display brand name for the store."
+        },
+        "liveDomain": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Connected live site URL (e.g. https://bazaar-pk-7o66.netlify.app or custom domain)."
+        },
+        "googleSiteVerification": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Google Search Console verification meta tag token."
+        },
+        "robotsTxt": {
+          "type": "string",
+          "maxLength": 1200,
+          "description": "Custom robots.txt directives managed from Technical SEO."
+        },
+        "seoNoIndex": {
+          "type": "boolean",
+          "description": "When true, instructs search engines not to index the store."
+        },
+        "localSeoCity": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Primary business city/region for Local SEO schema."
+        },
+        "themePreset": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Selected theme preset key."
+        },
+        "themeAccent": {
+          "type": "string",
+          "maxLength": 12,
+          "pattern": "^(#[0-9a-fA-F]{6})?$",
+          "description": "Custom primary accent hex color."
+        },
+        "themeCanvas": {
+          "type": "string",
+          "maxLength": 12,
+          "pattern": "^(#[0-9a-fA-F]{6})?$",
+          "description": "Custom background canvas hex color."
+        },
+        "themeSurface": {
+          "type": "string",
+          "maxLength": 12,
+          "pattern": "^(#[0-9a-fA-F]{6})?$",
+          "description": "Custom card/surface hex color."
+        },
+        "themeInk": {
+          "type": "string",
+          "maxLength": 12,
+          "pattern": "^(#[0-9a-fA-F]{6})?$",
+          "description": "Custom primary text ink hex color."
+        },
+        "themeRadius": {
+          "type": "string",
+          "enum": ["sharp", "rounded", "soft"],
+          "description": "Button and card corner radius style."
+        },
+        "collectionConfigJson": {
+          "type": "string",
+          "maxLength": 3000,
+          "description": "Serialized JSON array for custom collection labels, taglines, banners, and visibility."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",

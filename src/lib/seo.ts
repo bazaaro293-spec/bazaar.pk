@@ -105,7 +105,20 @@ export function applyPageSeo(params: {
   storeSettings?: StoreSettings;
 }) {
   const { activeView, selectedCategory, product, blogPost, sitePages, storeSettings } = params;
-  const origin = window.location.origin;
+  const rawDomain = storeSettings?.liveDomain?.trim();
+  const origin =
+    rawDomain && /^https?:\/\//i.test(rawDomain)
+      ? rawDomain.replace(/\/+$/, '')
+      : window.location.origin;
+
+  const storeName = storeSettings?.storeName?.trim() || 'bazaar.pk';
+  const localCity = storeSettings?.localSeoCity?.trim() || 'Karachi, Pakistan';
+  const verificationToken = storeSettings?.googleSiteVerification?.trim();
+  if (verificationToken) {
+    setMeta('name', 'google-site-verification', verificationToken);
+  } else {
+    removeMeta('name', 'google-site-verification');
+  }
 
   const homeSeoTitle = sitePages?.home?.seoTitle?.trim();
   const homeSeoDesc = sitePages?.home?.seoDescription?.trim();
@@ -121,8 +134,8 @@ export function applyPageSeo(params: {
   let keywords =
     homeSeoKeywords ||
     globalKeywords ||
-    'bazaar.pk, online shopping Pakistan, Cash on Delivery, electronics Pakistan, watches, oud perfume, fast delivery Karachi Lahore Islamabad';
-  let robots = 'index, follow';
+    `${storeName}, online shopping Pakistan, Cash on Delivery, kitchenware, perfume, jewelry, clothes hangers, t-shirts, beauty`;
+  let robots = storeSettings?.seoNoIndex ? 'noindex, nofollow' : 'index, follow';
   let ogType = 'website';
   let ogImage = globalOgImage || DEFAULT_IMAGE;
   let canonicalUrl = `${origin}/`;
@@ -131,17 +144,23 @@ export function applyPageSeo(params: {
     '@graph': [
       {
         '@type': 'OnlineStore',
-        name: 'bazaar.pk',
+        name: storeName,
         url: `${origin}/`,
         description,
         email: storeEmail,
+        telephone: storeSettings?.supportPhone?.trim() || '+92 306 5568912',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: localCity,
+          addressCountry: 'PK',
+        },
         areaServed: { '@type': 'Country', name: 'Pakistan' },
         currenciesAccepted: 'PKR',
         paymentAccepted: 'Cash, EasyPaisa, JazzCash, Credit Card',
       },
       {
         '@type': 'WebSite',
-        name: 'bazaar.pk',
+        name: storeName,
         url: `${origin}/`,
         potentialAction: {
           '@type': 'SearchAction',

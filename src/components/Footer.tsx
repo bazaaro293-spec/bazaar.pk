@@ -1,7 +1,8 @@
+import { MessageCircle } from 'lucide-react';
 import {
   BRAND_LOGO_URL,
   buildWhatsAppUrl,
-  STOREFRONT_COLLECTIONS,
+  resolveCollections,
   type AppView,
   type Category,
   type StoreSettings,
@@ -31,6 +32,9 @@ export function Footer({
     storeSettings.whatsappNumber,
     'Assalam-o-Alaikum! I have a question about bazaar.pk.'
   );
+  const visibleCollections = resolveCollections(
+    storeSettings.collectionConfigJson
+  ).filter((c) => c.visible);
 
   return (
     <footer className="bg-ink text-white border-t border-neutral-800">
@@ -63,14 +67,14 @@ export function Footer({
               Collections
             </p>
             <ul className="space-y-2.5 text-sm text-neutral-300">
-              {STOREFRONT_COLLECTIONS.map((cat) => (
-                <li key={cat}>
+              {visibleCollections.map((col) => (
+                <li key={col.category}>
                   <button
                     type="button"
-                    onClick={() => goCategory(cat)}
+                    onClick={() => goCategory(col.category)}
                     className="hover:text-white transition-colors cursor-pointer"
                   >
-                    {cat}
+                    {col.label}
                   </button>
                 </li>
               ))}
@@ -161,8 +165,34 @@ export function Footer({
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-400">
-          <span>© 2026 bazaar.pk. All rights reserved.</span>
+        {/* End-of-Website WhatsApp Business CTA Strip */}
+        {waUrl && (
+          <div className="mt-12 p-5 sm:p-6 rounded-xl bg-white/5 border border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="text-sm sm:text-base font-semibold text-white">
+                Order directly or chat on WhatsApp Business
+              </p>
+              <p className="text-xs text-neutral-300 mt-1">
+                Fast order confirmation, delivery updates, and product help —{' '}
+                <span className="font-mono-num text-white">
+                  {storeSettings.whatsappNumber}
+                </span>
+              </p>
+            </div>
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#25D366] text-[#072613] text-sm font-bold hover:bg-[#1fb858] transition-colors whitespace-nowrap shrink-0"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              Chat on WhatsApp ({storeSettings.whatsappNumber})
+            </a>
+          </div>
+        )}
+
+        <div className="mt-8 pt-6 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-400">
+          <span>© 2026 {storeSettings.storeName || 'bazaar.pk'}. All rights reserved.</span>
           <span>Karachi · Lahore · Islamabad · Nationwide</span>
         </div>
       </div>
