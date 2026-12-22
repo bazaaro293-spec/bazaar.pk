@@ -37,7 +37,10 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in ['Electronics', 'Watches', 'Fragrance', 'Kitchen', 'Fashion', 'Home'];
+      return cat in [
+        'Kitchen', 'Perfume', 'Jewelry', 'Hangers', 'T-Shirts', 'Beauty',
+        'Electronics', 'Watches', 'Fragrance', 'Fashion', 'Home'
+      ];
     }
 
     function isValidDeliveryTag(tag) {

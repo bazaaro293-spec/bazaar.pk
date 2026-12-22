@@ -1,5 +1,7 @@
 import {
+  BRAND_LOGO_URL,
   buildWhatsAppUrl,
+  STOREFRONT_COLLECTIONS,
   type AppView,
   type Category,
   type StoreSettings,
@@ -35,12 +37,20 @@ export function Footer({
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           <div className="lg:col-span-2">
-            <p className="font-display text-2xl font-bold tracking-tight text-white mb-3">
-              bazaar.pk
-            </p>
+            <div className="inline-flex items-center gap-2.5 mb-3">
+              <img
+                src={BRAND_LOGO_URL}
+                alt="bazaar.pk logo"
+                referrerPolicy="no-referrer"
+                className="w-8 h-8 rounded-md object-cover border border-neutral-700 shrink-0"
+              />
+              <p className="font-display text-2xl font-bold tracking-tight text-white">
+                bazaar.pk
+              </p>
+            </div>
             <p className="text-sm text-neutral-300 max-w-[42ch] leading-relaxed mb-5">
-              Modern online store delivering verified electronics, watches,
-              fragrance, kitchenware, apparel, and home goods nationwide across
+              Modern online store delivering verified kitchenware, perfumes,
+              jewelry, clothes hangers, t-shirts, and beauty essentials across
               Pakistan.
             </p>
             <p className="text-xs text-neutral-400 tracking-wide">
@@ -50,19 +60,10 @@ export function Footer({
 
           <div>
             <p className="text-xs font-semibold text-white uppercase tracking-wider mb-4">
-              Departments
+              Collections
             </p>
             <ul className="space-y-2.5 text-sm text-neutral-300">
-              {(
-                [
-                  'Electronics',
-                  'Watches',
-                  'Fragrance',
-                  'Kitchen',
-                  'Fashion',
-                  'Home',
-                ] as Category[]
-              ).map((cat) => (
+              {STOREFRONT_COLLECTIONS.map((cat) => (
                 <li key={cat}>
                   <button
                     type="button"
@@ -134,7 +135,7 @@ export function Footer({
                     rel="noopener noreferrer"
                     className="text-white font-semibold underline underline-offset-4 hover:text-neutral-200"
                   >
-                    WhatsApp Support
+                    WhatsApp ({storeSettings.whatsappNumber})
                   </a>
                 </li>
               )}

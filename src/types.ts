@@ -1,21 +1,114 @@
 import type { Timestamp } from 'firebase/firestore';
 
 export type Category =
+  | 'Kitchen'
+  | 'Perfume'
+  | 'Jewelry'
+  | 'Hangers'
+  | 'T-Shirts'
+  | 'Beauty'
   | 'Electronics'
   | 'Watches'
   | 'Fragrance'
-  | 'Kitchen'
   | 'Fashion'
   | 'Home';
 
+export const STOREFRONT_COLLECTIONS: Category[] = [
+  'Kitchen',
+  'Perfume',
+  'Jewelry',
+  'Hangers',
+  'T-Shirts',
+  'Beauty',
+];
+
 export const CATEGORIES: Category[] = [
+  'Kitchen',
+  'Perfume',
+  'Jewelry',
+  'Hangers',
+  'T-Shirts',
+  'Beauty',
   'Electronics',
   'Watches',
   'Fragrance',
-  'Kitchen',
   'Fashion',
   'Home',
 ];
+
+export const BRAND_LOGO_URL =
+  '/src/assets/images/bazaar_logo_mark_1797934323578.jpg';
+
+export interface CollectionMeta {
+  category: Category;
+  label: string;
+  tagline: string;
+  bannerUrl: string;
+  bannerAlt: string;
+  /** Additional legacy categories merged into this collection view on storefront */
+  aliases: Category[];
+}
+
+export const COLLECTION_META: CollectionMeta[] = [
+  {
+    category: 'Kitchen',
+    label: 'Kitchen',
+    tagline: 'Cookware, silicone utensil sets & modern kitchen essentials',
+    bannerUrl: '/src/assets/images/banner_kitchen_bw_1797934324720.jpg',
+    bannerAlt: 'Black and white studio banner of minimalist kitchen utensils and cookware',
+    aliases: [],
+  },
+  {
+    category: 'Perfume',
+    label: 'Perfume',
+    tagline: 'Long-lasting oud, amber & signature everyday fragrances',
+    bannerUrl: '/src/assets/images/product_fragrance_1797848625356.jpg',
+    bannerAlt: 'Monochrome studio banner of luxury amber oud perfume bottle',
+    aliases: ['Fragrance'],
+  },
+  {
+    category: 'Jewelry',
+    label: 'Jewelry',
+    tagline: 'Everyday chains, rings, bracelets & timeless watches',
+    bannerUrl: '/src/assets/images/banner_jewelry_bw_1797934324809.jpg',
+    bannerAlt: 'Black and white studio banner of minimalist rings, necklace, and earrings',
+    aliases: ['Watches'],
+  },
+  {
+    category: 'Hangers',
+    label: 'Hangers',
+    tagline: 'Heavy-duty wardrobe hangers & smart closet organizers',
+    bannerUrl: '/src/assets/images/banner_hangers_bw_1797934324449.jpg',
+    bannerAlt: 'Monochrome studio banner of minimalist wooden and metal clothes hangers on a rack',
+    aliases: [],
+  },
+  {
+    category: 'T-Shirts',
+    label: 'T-Shirts',
+    tagline: 'Breathable cotton tees, casual essentials & clean fits',
+    bannerUrl: '/src/assets/images/banner_tshirts_bw_1797934323987.jpg',
+    bannerAlt: 'Black and white studio banner of folded cotton t-shirts in monochrome tones',
+    aliases: [],
+  },
+  {
+    category: 'Beauty',
+    label: 'Beauty',
+    tagline: 'Daily skincare, serums & clean self-care essentials',
+    bannerUrl: '/src/assets/images/banner_beauty_bw_1797934324287.jpg',
+    bannerAlt: 'Monochrome studio banner of minimalist skincare serum bottles and cream jar',
+    aliases: [],
+  },
+];
+
+export function matchesCollection(
+  productCategory: Category,
+  selected: Category | 'All'
+): boolean {
+  if (selected === 'All') return true;
+  if (productCategory === selected) return true;
+  const meta = COLLECTION_META.find((m) => m.category === selected);
+  return meta ? meta.aliases.includes(productCategory) : false;
+}
 
 export type DeliveryTag =
   | 'Express Same-Day'
@@ -315,8 +408,8 @@ export interface StoreSettings {
 }
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
-  whatsappNumber: '',
-  supportPhone: '',
+  whatsappNumber: '03065568912',
+  supportPhone: '+92 306 5568912',
   supportEmail: 'support@bazaar.pk',
   defaultSeoTitle: '',
   defaultSeoDescription: '',

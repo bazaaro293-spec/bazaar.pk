@@ -10,9 +10,33 @@ import type {
 const DEFAULT_IMAGE = '/src/assets/images/hero_lifestyle_monochrome_1797862525794.jpg';
 const DEFAULT_TITLE = 'bazaar.pk – Online Shopping & Fast Delivery in Pakistan';
 const DEFAULT_DESC =
-  'Shop electronics, watches, fragrance, kitchenware, apparel, and home goods on bazaar.pk with Cash on Delivery and fast shipping across Pakistan.';
+  'Shop kitchenware, perfumes, jewelry, clothes hangers, t-shirts, and beauty essentials on bazaar.pk with Cash on Delivery and fast shipping across Pakistan.';
 
 const CATEGORY_SEO: Record<Category, { title: string; desc: string }> = {
+  Kitchen: {
+    title: 'Kitchen Essentials & Utensil Sets in Pakistan | bazaar.pk',
+    desc: 'Shop silicone kitchen sets, cookware, gooseneck kettles, and daily kitchen tools on bazaar.pk with Cash on Delivery across Pakistan.',
+  },
+  Perfume: {
+    title: 'Perfumes & Oud Fragrances in Pakistan | bazaar.pk',
+    desc: 'Explore long-lasting amber oud, eau de parfum, and daily fragrances on bazaar.pk with Cash on Delivery and fast nationwide dispatch.',
+  },
+  Jewelry: {
+    title: 'Jewelry, Rings & Watches in Pakistan | bazaar.pk',
+    desc: 'Discover minimalist rings, necklaces, earrings, and watches on bazaar.pk with secure checkout and nationwide delivery in Pakistan.',
+  },
+  Hangers: {
+    title: 'Clothes Hangers & Wardrobe Organizers | bazaar.pk',
+    desc: 'Buy sturdy non-slip wooden, steel, and velvet clothes hangers on bazaar.pk for neat closets with Cash on Delivery across Pakistan.',
+  },
+  'T-Shirts': {
+    title: 'Cotton T-Shirts & Everyday Tees in Pakistan | bazaar.pk',
+    desc: 'Shop breathable, minimalist cotton t-shirts and casual wear on bazaar.pk with 7-day easy returns and fast shipping across Pakistan.',
+  },
+  Beauty: {
+    title: 'Beauty & Skincare Essentials in Pakistan | bazaar.pk',
+    desc: 'Browse daily skincare serums, creams, and self-care essentials on bazaar.pk with verified quality and Cash on Delivery nationwide.',
+  },
   Electronics: {
     title: 'Electronics & Audio in Pakistan – Shop Online | bazaar.pk',
     desc: 'Buy wireless ANC headphones, earbuds, and everyday tech on bazaar.pk with Cash on Delivery and fast shipping across Karachi, Lahore, and Islamabad.',
@@ -24,10 +48,6 @@ const CATEGORY_SEO: Record<Category, { title: string; desc: string }> = {
   Fragrance: {
     title: 'Oud & Luxury Perfumes in Pakistan | bazaar.pk',
     desc: 'Shop long-lasting amber oud and signature eau de parfum on bazaar.pk with Cash on Delivery and same-day dispatch in major cities.',
-  },
-  Kitchen: {
-    title: 'Kitchen Appliances & Pour-Over Gear | bazaar.pk',
-    desc: 'Discover precision electric gooseneck kettles, thermal coffee presses, and modern kitchenware on bazaar.pk with fast nationwide delivery.',
   },
   Fashion: {
     title: 'Kurta, Apparel & Leather Goods in Pakistan | bazaar.pk',

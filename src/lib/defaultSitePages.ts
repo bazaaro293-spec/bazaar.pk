@@ -5,15 +5,15 @@ export const DEFAULT_SITE_PAGES: SitePagesMap = {
     badge: 'Free standard delivery on orders Rs. 5,000+ · Same-day dispatch in Karachi, Lahore & Islamabad',
     title: 'Quality essentials delivered fast across Pakistan.',
     subtitle:
-      'Shop verified electronics, watches, fragrances, kitchenware, fashion, and home upgrades with Cash on Delivery and easy 7-day returns.',
-    ctaLabel: 'Shop collection',
+      'Shop kitchen essentials, perfumes, jewelry, clothes hangers, t-shirts, and beauty products with Cash on Delivery and fast WhatsApp order confirmation.',
+    ctaLabel: 'Shop collections',
     body: 'Every product on bazaar.pk is checked for quality, priced clearly in PKR, and backed by responsive customer support across Pakistan.',
   },
   about: {
     badge: 'About bazaar.pk',
     title: 'Built to make online shopping in Pakistan simple and trustworthy.',
     subtitle:
-      'We curate dependable everyday products across tech, watches, fragrance, kitchen, fashion, and home — dispatched quickly with transparent PKR pricing.',
+      'We curate dependable everyday products across kitchen, perfume, jewelry, hangers, t-shirts, and beauty — dispatched quickly with transparent PKR pricing.',
     ctaLabel: 'Explore catalog',
     body: `## Who we are
 bazaar.pk is a modern online store created for shoppers across Karachi, Lahore, Islamabad, and nationwide who want genuine products without cluttered listings or hidden fees.

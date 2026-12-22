@@ -1,6 +1,7 @@
 import { ArrowRight, BookOpen, MessageCircle, ShieldCheck } from 'lucide-react';
 import {
   buildWhatsAppUrl,
+  COLLECTION_META,
   type AppView,
   type Category,
   type SitePageContent,
@@ -13,14 +14,10 @@ interface BrandPromiseSectionProps {
   onSelectCategory: (cat: Category | 'All') => void;
 }
 
-const DEPARTMENTS: { category: Category; note: string }[] = [
-  { category: 'Electronics', note: 'ANC audio & everyday tech' },
-  { category: 'Watches', note: 'Minimalist steel chronographs' },
-  { category: 'Fragrance', note: 'Long-lasting oud & amber' },
-  { category: 'Kitchen', note: 'Pour-over kettles & presses' },
-  { category: 'Fashion', note: 'Handwoven kurtas & leather' },
-  { category: 'Home', note: 'Warm lighting & ceramic decor' },
-];
+const DEPARTMENTS = COLLECTION_META.map((m) => ({
+  category: m.category,
+  note: m.tagline,
+}));
 
 export function BrandPromiseSection({
   homePage,

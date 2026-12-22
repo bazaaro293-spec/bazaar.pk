@@ -677,9 +677,12 @@ export async function fetchStoreSettings(): Promise<StoreSettings> {
     if (!snap.exists()) return DEFAULT_STORE_SETTINGS;
     const data = snap.data() as Partial<StoreSettings>;
     return {
-      whatsappNumber: data.whatsappNumber ?? '',
-      supportPhone: data.supportPhone ?? '',
-      supportEmail: data.supportEmail || DEFAULT_STORE_SETTINGS.supportEmail,
+      whatsappNumber:
+        data.whatsappNumber?.trim() || DEFAULT_STORE_SETTINGS.whatsappNumber,
+      supportPhone:
+        data.supportPhone?.trim() || DEFAULT_STORE_SETTINGS.supportPhone,
+      supportEmail:
+        data.supportEmail?.trim() || DEFAULT_STORE_SETTINGS.supportEmail,
       defaultSeoTitle: data.defaultSeoTitle ?? '',
       defaultSeoDescription: data.defaultSeoDescription ?? '',
       defaultSeoKeywords: data.defaultSeoKeywords ?? '',

@@ -395,6 +395,7 @@ function BazaarApp() {
 
       <Header
         activeView={activeView}
+        selectedCategory={selectedCategory}
         isAdmin={isAdmin}
         user={user}
         cartCount={cartCount}
@@ -417,6 +418,13 @@ function BazaarApp() {
           <HeroSection
             homePage={sitePages.home}
             onExploreCatalog={handleExploreCatalog}
+            onSelectCollection={(cat) => {
+              setSelectedCategory(cat);
+              window.setTimeout(() => {
+                const el = document.getElementById('catalog');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }, 30);
+            }}
             onTrackOrders={() => {
               setActiveView('orders');
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -440,6 +448,13 @@ function BazaarApp() {
             onAddToCart={(p) => handleAddToCart(p, 1)}
             onBuyNow={(p) => handleBuyNow(p, 1)}
             onEditProduct={handleJumpEditProduct}
+            onOpenAddProduct={() => {
+              setAdminInitialTab('inventory');
+              setAdminInitialPageId(undefined);
+              setAdminInitialProduct(null);
+              setActiveView('admin');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
           <BrandPromiseSection
             homePage={sitePages.home}

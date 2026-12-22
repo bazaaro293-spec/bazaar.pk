@@ -1,9 +1,15 @@
 import type { User } from 'firebase/auth';
 import { ShoppingBag } from 'lucide-react';
-import type { AppView, Category } from '../types';
+import {
+  BRAND_LOGO_URL,
+  STOREFRONT_COLLECTIONS,
+  type AppView,
+  type Category,
+} from '../types';
 
 interface HeaderProps {
   activeView: AppView;
+  selectedCategory: Category | 'All';
   isAdmin: boolean;
   user: User | null;
   cartCount: number;
@@ -16,6 +22,7 @@ interface HeaderProps {
 
 export function Header({
   activeView,
+  selectedCategory,
   isAdmin,
   user,
   cartCount,
@@ -25,28 +32,40 @@ export function Header({
   onSignIn,
   onSignOut,
 }: HeaderProps) {
-  const handleShopClick = () => {
+  const handleSelectCollection = (category: Category | 'All') => {
     onNavigate('store');
-    onSelectCategory('All');
+    onSelectCategory(category);
     window.setTimeout(() => {
-      const el = document.getElementById('catalog');
+      const targetId =
+        category === 'All' ? 'catalog' : `collection-${category.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+      const el =
+        document.getElementById(targetId) || document.getElementById('catalog');
       if (el) el.scrollIntoView({ behavior: 'smooth' });
-    }, 30);
+    }, 40);
   };
 
   return (
     <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur-md border-b border-border-hairline">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6 sm:gap-8">
-        {/* Zone 1: Single text element wordmark */}
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sm:gap-8">
+        {/* Zone 1: Custom logo mark + wordmark */}
         <button
           type="button"
           onClick={() => {
             onNavigate('store');
+            onSelectCategory('All');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="font-display text-xl sm:text-2xl font-bold tracking-tight text-ink whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
         >
-          bazaar.pk
+          <img
+            src={BRAND_LOGO_URL}
+            alt="bazaar.pk logo"
+            referrerPolicy="no-referrer"
+            className="w-8 h-8 rounded-md object-cover border border-border-hairline bg-ink shrink-0"
+          />
+          <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-ink">
+            bazaar.pk
+          </span>
         </button>
 
         {/* Zone 2: Clean single-line text nav links */}
@@ -56,7 +75,7 @@ export function Header({
         >
           <button
             type="button"
-            onClick={handleShopClick}
+            onClick={() => handleSelectCollection('All')}
             className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
               activeView === 'store'
                 ? 'text-emerald-brand border-emerald-brand'
@@ -115,7 +134,7 @@ export function Header({
             <button
               type="button"
               onClick={onSignOut}
-              className="hidden md:inline-block whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:text-ink transition-colors cursor-pointer"
+              className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:text-ink transition-colors cursor-pointer"
             >
               Sign out
             </button>
@@ -123,7 +142,7 @@ export function Header({
             <button
               type="button"
               onClick={onSignIn}
-              className="hidden md:inline-block whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:text-ink transition-colors cursor-pointer"
+              className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:text-ink transition-colors cursor-pointer"
             >
               Sign in
             </button>
@@ -135,13 +154,52 @@ export function Header({
           <button
             type="button"
             onClick={onOpenCart}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-emerald-brand text-white rounded-lg hover:bg-emerald-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums min-h-[40px]"
+            className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-sm font-semibold bg-emerald-brand text-white rounded-lg hover:bg-emerald-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums min-h-[40px]"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Bag ({cartCount})</span>
           </button>
         </div>
       </div>
+
+      {/* Shopify-style Top Collection Selection Strip */}
+      {activeView !== 'admin' && (
+        <div className="border-t border-border-hairline bg-canvas/90">
+          <nav
+            aria-label="Store Collections"
+            className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar"
+          >
+            <button
+              type="button"
+              onClick={() => handleSelectCollection('All')}
+              className={`px-3 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeView === 'store' && selectedCategory === 'All'
+                  ? 'bg-ink text-white'
+                  : 'text-ink-muted hover:text-ink hover:bg-stone'
+              }`}
+            >
+              All Collections
+            </button>
+            {STOREFRONT_COLLECTIONS.map((col) => {
+              const active = activeView === 'store' && selectedCategory === col;
+              return (
+                <button
+                  key={col}
+                  type="button"
+                  onClick={() => handleSelectCollection(col)}
+                  className={`px-3 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-ink text-white'
+                      : 'text-ink-muted hover:text-ink hover:bg-stone'
+                  }`}
+                >
+                  {col}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

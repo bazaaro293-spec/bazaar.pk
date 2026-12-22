@@ -34,7 +34,7 @@ export function ProductFormModal({
   const [sku, setSku] = useState(product?.sku ?? '');
   const [brand, setBrand] = useState(product?.brand ?? '');
   const [category, setCategory] = useState<Category>(
-    product?.category ?? 'Electronics'
+    product?.category ?? 'Kitchen'
   );
   const [price, setPrice] = useState(product ? String(product.price) : '');
   const [compareAtPrice, setCompareAtPrice] = useState(

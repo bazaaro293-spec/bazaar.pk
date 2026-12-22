@@ -26,8 +26,8 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Electronics", "Watches", "Fragrance", "Kitchen", "Fashion", "Home"],
-          "description": "Storefront category."
+          "enum": ["Kitchen", "Perfume", "Jewelry", "Hangers", "T-Shirts", "Beauty", "Electronics", "Watches", "Fragrance", "Fashion", "Home"],
+          "description": "Storefront collection category."
         },
         "price": {
           "type": "number",
@@ -369,8 +369,8 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Electronics", "Watches", "Fragrance", "Kitchen", "Fashion", "Home"],
-          "description": "Related product category for internal linking."
+          "enum": ["Kitchen", "Perfume", "Jewelry", "Hangers", "T-Shirts", "Beauty", "Electronics", "Watches", "Fragrance", "Fashion", "Home"],
+          "description": "Related product collection for internal linking."
         },
         "seoKeywords": {
           "type": "string",
