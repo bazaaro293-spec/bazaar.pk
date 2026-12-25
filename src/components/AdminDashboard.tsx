@@ -1816,7 +1816,7 @@ export function AdminDashboard({
             />
           )}
 
-          {/* DOMAIN & NETLIFY TAB */}
+          {/* DOMAIN & HOSTING TAB */}
           {tab === 'domain' && (
             <DomainPanel
               storeSettings={storeSettings}

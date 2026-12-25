@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bazaar-pk-7o66.netlify.app/sitemap.xml
+Sitemap: https://bazaar-pk.bazaaro293.workers.dev/sitemap.xml

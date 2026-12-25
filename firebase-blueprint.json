@@ -475,7 +475,7 @@
         "liveDomain": {
           "type": "string",
           "maxLength": 160,
-          "description": "Connected live site URL (e.g. https://bazaar-pk-7o66.netlify.app or custom domain)."
+          "description": "Connected live site URL (e.g. https://bazaar-pk.bazaaro293.workers.dev or custom domain)."
         },
         "googleSiteVerification": {
           "type": "string",

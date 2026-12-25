@@ -682,7 +682,7 @@ function BazaarApp() {
                     Sign in with the owner Google account (
                     <span className="font-semibold text-ink">{ADMIN_EMAIL}</span>
                     ) to manage products, orders, SEO, themes, collections, and
-                    your Netlify domain.
+                    your domain &amp; hosting.
                   </p>
                 </div>
 
