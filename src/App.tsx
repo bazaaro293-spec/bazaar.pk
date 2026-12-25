@@ -29,12 +29,15 @@ import {
 import { auth, getAuthErrorMessage, googleProvider } from './lib/firebase';
 import {
   checkIsAdmin,
+  fetchAllSiteMedia,
   fetchAllSitePages,
   fetchBlogPosts,
   fetchProducts,
   fetchStoreSettings,
   recordPageView,
 } from './lib/storeService';
+import { MediaContext } from './lib/MediaContext';
+import { resolveMediaUrl, type SiteMediaMap } from './lib/mediaCache';
 import { applyPageSeo } from './lib/seo';
 import { applyStoreTheme } from './lib/theme';
 import { PREVIEW_PRODUCTS } from './lib/starterCatalog';
@@ -99,6 +102,7 @@ function BazaarApp() {
     DEFAULT_STORE_SETTINGS
   );
   const [sitePages, setSitePages] = useState<SitePagesMap>(DEFAULT_SITE_PAGES);
+  const [mediaMap, setMediaMap] = useState<SiteMediaMap>({});
   const [adminInitialTab, setAdminInitialTab] = useState<AdminTab | undefined>(
     undefined
   );
@@ -156,11 +160,27 @@ function BazaarApp() {
     setSitePages(next);
   }, []);
 
+  const loadMedia = useCallback(async () => {
+    const next = await fetchAllSiteMedia();
+    setMediaMap(next);
+  }, []);
+
+  const registerMedia = useCallback((id: string, dataUrl: string) => {
+    setMediaMap((prev) => ({ ...prev, [id]: dataUrl }));
+  }, []);
+
+  const resolveMedia = useCallback(
+    (url: string | undefined, fallback = '') =>
+      resolveMediaUrl(url, mediaMap, fallback),
+    [mediaMap]
+  );
+
   useEffect(() => {
     void loadCatalog();
     void loadSettings();
     void loadPages();
-  }, [loadCatalog, loadSettings, loadPages]);
+    void loadMedia();
+  }, [loadCatalog, loadSettings, loadPages, loadMedia]);
 
   useEffect(() => {
     void loadBlog(isAdmin);
@@ -251,7 +271,7 @@ function BazaarApp() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const cat = params.get('category');
-    if (cat && CATEGORIES.includes(cat as Category)) {
+    if (cat && (CATEGORIES.includes(cat as Category) || /^[a-zA-Z0-9 &-]{2,40}$/.test(cat))) {
       setSelectedCategory(cat as Category);
     }
     const view = params.get('view');
@@ -424,22 +444,28 @@ function BazaarApp() {
   };
 
   return (
+    <MediaContext.Provider
+      value={{ mediaMap, registerMedia, resolve: resolveMedia }}
+    >
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
-      {activeView !== 'admin' && promoVisible && sitePages.home.badge && (
-        <div className="bg-emerald-brand text-white text-[11px] sm:text-xs font-medium relative">
-          <div className="max-w-[1240px] mx-auto px-9 py-1.5 text-center truncate">
-            {sitePages.home.badge}
+      {activeView !== 'admin' &&
+        promoVisible &&
+        storeSettings.announcementEnabled !== false &&
+        sitePages.home.badge && (
+          <div className="bg-emerald-brand text-white text-[11px] sm:text-xs font-medium relative">
+            <div className="max-w-[1240px] mx-auto px-9 py-1.5 text-center truncate">
+              {sitePages.home.badge}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPromoVisible(false)}
+              aria-label="Dismiss announcement"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-white/80 hover:text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setPromoVisible(false)}
-            aria-label="Dismiss announcement"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-white/80 hover:text-white cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+        )}
 
       <Header
         activeView={activeView}
@@ -447,6 +473,8 @@ function BazaarApp() {
         isAdmin={isAdmin}
         user={user}
         cartCount={cartCount}
+        storeName={storeSettings.storeName}
+        storeLogoUrl={storeSettings.storeLogoUrl}
         collectionConfigJson={storeSettings.collectionConfigJson}
         onNavigate={(view) => {
           setActiveView(view);
@@ -490,7 +518,7 @@ function BazaarApp() {
         <main className="flex-1">
           <HeroSection
             homePage={sitePages.home}
-            collectionConfigJson={storeSettings.collectionConfigJson}
+            storeSettings={storeSettings}
             onExploreCatalog={handleExploreCatalog}
             onSelectCollection={(cat) => {
               setSelectedCategory(cat);
@@ -510,7 +538,13 @@ function BazaarApp() {
             isPreviewCatalog={isPreviewCatalog}
             isAdmin={isAdmin}
             onOpenAdmin={() => setActiveView('admin')}
-            onEditHome={() => handleJumpEditPage('home')}
+            onEditHome={() => {
+              setAdminInitialTab('storefront');
+              setAdminInitialPageId(undefined);
+              setAdminInitialProduct(null);
+              setActiveView('admin');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
           <CatalogSection
             products={products}
@@ -533,7 +567,7 @@ function BazaarApp() {
           />
           <BrandPromiseSection
             homePage={sitePages.home}
-            whatsappNumber={storeSettings.whatsappNumber}
+            storeSettings={storeSettings}
             onNavigate={(view) => {
               setActiveView(view);
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -807,6 +841,7 @@ function BazaarApp() {
         }}
       />
     </div>
+    </MediaContext.Provider>
   );
 }
 

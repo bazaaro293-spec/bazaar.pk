@@ -9,10 +9,12 @@ import {
   type Product,
   type ProductInput,
 } from '../types';
+import { ImagePickerField } from './ImagePickerField';
 
 interface ProductFormModalProps {
   product: Product | null;
   defaultCategory?: Category;
+  availableCategories?: Category[];
   onClose: () => void;
   onSave: (input: ProductInput, existingId?: string) => Promise<void>;
 }
@@ -29,9 +31,14 @@ const STUDIO_VISUAL_OPTIONS = [
 export function ProductFormModal({
   product,
   defaultCategory,
+  availableCategories,
   onClose,
   onSave,
 }: ProductFormModalProps) {
+  const categoryOptions =
+    availableCategories && availableCategories.length > 0
+      ? availableCategories
+      : CATEGORIES;
   const [title, setTitle] = useState(product?.title ?? '');
   const [sku, setSku] = useState(product?.sku ?? '');
   const [brand, setBrand] = useState(product?.brand ?? '');
@@ -213,7 +220,7 @@ export function ProductFormModal({
                 onChange={(e) => setCategory(e.target.value as Category)}
                 className="w-full h-10 px-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none cursor-pointer"
               >
-                {CATEGORIES.map((c) => (
+                {categoryOptions.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -302,16 +309,13 @@ export function ProductFormModal({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-ink-muted mb-1.5">
-                Image URL (optional — leave blank to use studio visual)
-              </label>
-              <input
-                type="text"
-                maxLength={MAX_LENGTHS.imageUrl}
+              <ImagePickerField
+                label="Product Photo"
                 value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="/src/assets/images/product_headphones_..."
-                className="w-full h-10 px-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
+                prefix="prod"
+                helperText="Upload straight from your gallery, pick a studio preset, or paste an image link."
+                onChange={setImageUrl}
+                onError={setError}
               />
             </div>
 

@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  DEFAULT_HERO_BANNER_URL,
   formatPKR,
   matchesCollection,
   resolveCollections,
@@ -17,6 +18,7 @@ import {
   type Product,
 } from '../types';
 import { ProductVisual } from './ProductVisual';
+import { useMedia } from '../lib/MediaContext';
 
 interface CatalogSectionProps {
   products: Product[];
@@ -60,6 +62,7 @@ export function CatalogSection({
   const [sortBy, setSortBy] = useState<SortKey>('featured');
   const [expressOnly, setExpressOnly] = useState(false);
   const [addedId, setAddedId] = useState<string | null>(null);
+  const { resolve } = useMedia();
 
   const resolvedCollections = useMemo(
     () => resolveCollections(collectionConfigJson),
@@ -319,7 +322,7 @@ export function CatalogSection({
                 >
                   <div className="aspect-[4/3] w-full bg-stone overflow-hidden">
                     <img
-                      src={col.bannerUrl}
+                      src={resolve(col.bannerUrl, DEFAULT_HERO_BANNER_URL)}
                       alt={col.bannerAlt}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
@@ -448,7 +451,7 @@ export function CatalogSection({
       {selectedCollectionMeta && (
         <div className="relative w-full aspect-[16/7] sm:aspect-[21/6] rounded-2xl overflow-hidden bg-ink border border-border-hairline mb-8">
           <img
-            src={selectedCollectionMeta.bannerUrl}
+            src={resolve(selectedCollectionMeta.bannerUrl, DEFAULT_HERO_BANNER_URL)}
             alt={selectedCollectionMeta.bannerAlt}
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-center opacity-80"
@@ -503,7 +506,7 @@ export function CatalogSection({
                 {/* Collection Banner Strip */}
                 <div className="relative w-full h-36 sm:h-44 rounded-xl overflow-hidden bg-ink border border-border-hairline mb-5">
                   <img
-                    src={col.bannerUrl}
+                    src={resolve(col.bannerUrl, DEFAULT_HERO_BANNER_URL)}
                     alt={col.bannerAlt}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center opacity-75"

@@ -1,57 +1,57 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/?category=Kitchen</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/?category=Kitchen</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/?category=Perfume</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/?category=Perfume</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/?category=Jewelry</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/?category=Jewelry</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/?category=Hangers</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/?category=Hangers</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/?category=T-Shirts</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/?category=T-Shirts</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/?category=Beauty</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/?category=Beauty</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/?view=about</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/?view=about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/?view=blog</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/?view=blog</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/?view=policy</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/?view=policy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://bazaar-pk-7o66.netlify.app/?view=returns</loc>
+    <loc>https://bazaar-pk.bazaaro293.workers.dev/?view=returns</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>

@@ -37,10 +37,7 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in [
-        'Kitchen', 'Perfume', 'Jewelry', 'Hangers', 'T-Shirts', 'Beauty',
-        'Electronics', 'Watches', 'Fragrance', 'Fashion', 'Home'
-      ];
+      return cat is string && cat.size() >= 2 && cat.size() <= 40 && cat.matches('^[a-zA-Z0-9 &\\-]+$');
     }
 
     function isValidDeliveryTag(tag) {
@@ -204,7 +201,16 @@ service cloud.firestore {
           'defaultSeoTitle', 'defaultSeoDescription', 'defaultSeoKeywords', 'ogImageUrl',
           'storeName', 'liveDomain', 'googleSiteVerification', 'robotsTxt', 'seoNoIndex', 'localSeoCity',
           'themePreset', 'themeAccent', 'themeCanvas', 'themeSurface', 'themeInk', 'themeRadius',
-          'collectionConfigJson', 'ordersEnabled', 'maintenanceMode',
+          'collectionConfigJson', 'storeLogoUrl', 'announcementEnabled',
+          'heroBannerUrl', 'heroEyebrow', 'heroOverlayTitle', 'heroOverlaySubtitle', 'heroAutoPlay',
+          'brandPromiseKicker', 'brandPromiseHeading',
+          'footerDescription', 'footerPaymentsLine', 'footerLocationLine',
+          'whatsappCtaTitle', 'whatsappCtaSubtitle',
+          'trust1Title', 'trust1Subtitle',
+          'trust2Title', 'trust2Subtitle',
+          'trust3Title', 'trust3Subtitle',
+          'trust4Title', 'trust4Subtitle',
+          'ordersEnabled', 'maintenanceMode',
           'updatedAt'
         ])
         && data.whatsappNumber is string && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9+\\-\\s]*$')
@@ -226,9 +232,41 @@ service cloud.firestore {
         && (!('themeSurface' in data) || (data.themeSurface is string && data.themeSurface.size() <= 12 && data.themeSurface.matches('^(#[0-9a-fA-F]{6})?$')))
         && (!('themeInk' in data) || (data.themeInk is string && data.themeInk.size() <= 12 && data.themeInk.matches('^(#[0-9a-fA-F]{6})?$')))
         && (!('themeRadius' in data) || (data.themeRadius is string && data.themeRadius in ['sharp', 'rounded', 'soft']))
-        && (!('collectionConfigJson' in data) || (data.collectionConfigJson is string && data.collectionConfigJson.size() <= 3000))
+        && (!('collectionConfigJson' in data) || (data.collectionConfigJson is string && data.collectionConfigJson.size() <= 10000))
+        && (!('storeLogoUrl' in data) || (data.storeLogoUrl is string && data.storeLogoUrl.size() <= 300))
+        && (!('announcementEnabled' in data) || data.announcementEnabled is bool)
+        && (!('heroBannerUrl' in data) || (data.heroBannerUrl is string && data.heroBannerUrl.size() <= 300))
+        && (!('heroEyebrow' in data) || (data.heroEyebrow is string && data.heroEyebrow.size() <= 80))
+        && (!('heroOverlayTitle' in data) || (data.heroOverlayTitle is string && data.heroOverlayTitle.size() <= 120))
+        && (!('heroOverlaySubtitle' in data) || (data.heroOverlaySubtitle is string && data.heroOverlaySubtitle.size() <= 200))
+        && (!('heroAutoPlay' in data) || data.heroAutoPlay is bool)
+        && (!('brandPromiseKicker' in data) || (data.brandPromiseKicker is string && data.brandPromiseKicker.size() <= 80))
+        && (!('brandPromiseHeading' in data) || (data.brandPromiseHeading is string && data.brandPromiseHeading.size() <= 160))
+        && (!('footerDescription' in data) || (data.footerDescription is string && data.footerDescription.size() <= 320))
+        && (!('footerPaymentsLine' in data) || (data.footerPaymentsLine is string && data.footerPaymentsLine.size() <= 160))
+        && (!('footerLocationLine' in data) || (data.footerLocationLine is string && data.footerLocationLine.size() <= 120))
+        && (!('whatsappCtaTitle' in data) || (data.whatsappCtaTitle is string && data.whatsappCtaTitle.size() <= 120))
+        && (!('whatsappCtaSubtitle' in data) || (data.whatsappCtaSubtitle is string && data.whatsappCtaSubtitle.size() <= 200))
+        && (!('trust1Title' in data) || (data.trust1Title is string && data.trust1Title.size() <= 60))
+        && (!('trust1Subtitle' in data) || (data.trust1Subtitle is string && data.trust1Subtitle.size() <= 100))
+        && (!('trust2Title' in data) || (data.trust2Title is string && data.trust2Title.size() <= 60))
+        && (!('trust2Subtitle' in data) || (data.trust2Subtitle is string && data.trust2Subtitle.size() <= 100))
+        && (!('trust3Title' in data) || (data.trust3Title is string && data.trust3Title.size() <= 60))
+        && (!('trust3Subtitle' in data) || (data.trust3Subtitle is string && data.trust3Subtitle.size() <= 100))
+        && (!('trust4Title' in data) || (data.trust4Title is string && data.trust4Title.size() <= 60))
+        && (!('trust4Subtitle' in data) || (data.trust4Subtitle is string && data.trust4Subtitle.size() <= 100))
         && (!('ordersEnabled' in data) || data.ordersEnabled is bool)
         && (!('maintenanceMode' in data) || data.maintenanceMode is bool)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteMedia(data) {
+      return data.keys().hasAll(['label', 'mimeType', 'dataUrl', 'updatedAt'])
+        && data.keys().hasOnly(['label', 'mimeType', 'dataUrl', 'updatedAt'])
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.mimeType is string && data.mimeType in ['image/jpeg', 'image/png', 'image/webp']
+        && data.dataUrl is string && data.dataUrl.size() <= 280000
+        && data.dataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
         && data.updatedAt is timestamp;
     }
 
@@ -475,6 +513,20 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isVerifiedUser() && isValidId(viewId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 10. Uploaded Storefront Media (Public Read, Admin Write)
+    // ---------------------------------------------------------
+    match /siteMedia/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if true;
+      allow create, update: if isVerifiedUser()
+        && isValidId(mediaId)
+        && isValidSiteMedia(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(mediaId) && isAdmin();
     }
   }
 }

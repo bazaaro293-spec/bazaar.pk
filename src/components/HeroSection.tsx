@@ -8,16 +8,19 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react';
-import { HERO_IMAGE } from '../lib/starterCatalog';
 import {
+  DEFAULT_HERO_BANNER_URL,
+  DEFAULT_STORE_SETTINGS,
   resolveCollections,
   type Category,
   type SitePageContent,
+  type StoreSettings,
 } from '../types';
+import { useMedia } from '../lib/MediaContext';
 
 interface HeroSectionProps {
   homePage: SitePageContent;
-  collectionConfigJson?: string;
+  storeSettings: StoreSettings;
   onExploreCatalog: () => void;
   onSelectCollection: (cat: Category) => void;
   onTrackOrders: () => void;
@@ -42,7 +45,7 @@ interface BannerSlide {
 
 export function HeroSection({
   homePage,
-  collectionConfigJson,
+  storeSettings,
   onExploreCatalog,
   onSelectCollection,
   onTrackOrders,
@@ -52,58 +55,73 @@ export function HeroSection({
   onOpenAdmin,
   onEditHome,
 }: HeroSectionProps) {
+  const { resolve } = useMedia();
+  const displayName = storeSettings.storeName?.trim() || 'bazaar.pk';
+  const heroEyebrow =
+    storeSettings.heroEyebrow?.trim() || `${displayName} · Nationwide Pakistan`;
+  const heroOverlayTitle =
+    storeSettings.heroOverlayTitle?.trim() ||
+    DEFAULT_STORE_SETTINGS.heroOverlayTitle ||
+    '';
+  const heroOverlaySubtitle =
+    storeSettings.heroOverlaySubtitle?.trim() ||
+    DEFAULT_STORE_SETTINGS.heroOverlaySubtitle ||
+    '';
+  const autoPlayEnabled = storeSettings.heroAutoPlay !== false;
+
   const slides = useMemo<BannerSlide[]>(() => {
-    const visibleCols = resolveCollections(collectionConfigJson).filter(
-      (c) => c.visible
-    );
+    const visibleCols = resolveCollections(
+      storeSettings.collectionConfigJson
+    ).filter((c) => c.visible);
     return [
       {
         id: 'featured',
         label: 'Featured',
-        eyebrow: 'bazaar.pk · Nationwide Pakistan',
+        eyebrow: heroEyebrow,
         title: homePage.title,
         subtitle: homePage.subtitle,
         cta: homePage.ctaLabel || 'Shop all collections',
-        imageUrl: HERO_IMAGE,
-        imageAlt:
-          'Black and white showcase of wristwatch, oud perfume, gooseneck kettle, coffee press, handwoven cotton kurta, and ceramic vases',
+        imageUrl: resolve(storeSettings.heroBannerUrl, DEFAULT_HERO_BANNER_URL),
+        imageAlt: `${displayName} curated monochrome showcase featuring kitchenware, perfume, watch, jewelry, cotton t-shirts, and skincare`,
         category: 'All',
       },
       ...visibleCols.map((col) => ({
         id: col.category,
         label: col.label,
         eyebrow: `${col.label} Collection`,
-        title:
-          col.category === 'Kitchen'
-            ? 'Modern Kitchen Essentials'
-            : col.category === 'Perfume'
-            ? 'Signature Oud & Perfumes'
-            : col.category === 'Jewelry'
-            ? 'Minimalist Jewelry & Watches'
-            : col.category === 'Hangers'
-            ? 'Smart Wardrobe Hangers'
-            : col.category === 'T-Shirts'
-            ? 'Everyday Cotton T-Shirts'
-            : 'Daily Beauty & Skincare',
+        title: col.slideTitle || col.label,
         subtitle: col.tagline,
         cta: `Shop ${col.label}`,
-        imageUrl: col.bannerUrl,
+        imageUrl: resolve(col.bannerUrl, DEFAULT_HERO_BANNER_URL),
         imageAlt: col.bannerAlt,
         category: col.category,
       })),
     ];
-  }, [homePage.title, homePage.subtitle, homePage.ctaLabel, collectionConfigJson]);
+  }, [
+    homePage.title,
+    homePage.subtitle,
+    homePage.ctaLabel,
+    storeSettings.collectionConfigJson,
+    storeSettings.heroBannerUrl,
+    heroEyebrow,
+    displayName,
+    resolve,
+  ]);
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (paused) return;
+    if (activeIdx >= slides.length) setActiveIdx(0);
+  }, [activeIdx, slides.length]);
+
+  useEffect(() => {
+    if (paused || !autoPlayEnabled || slides.length <= 1) return;
     const timer = window.setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % slides.length);
     }, 6000);
     return () => window.clearInterval(timer);
-  }, [paused, slides.length]);
+  }, [paused, autoPlayEnabled, slides.length]);
 
   const current = slides[activeIdx] || slides[0];
 
@@ -122,6 +140,23 @@ export function HeroSection({
   const handleNext = () => {
     setActiveIdx((prev) => (prev + 1) % slides.length);
   };
+
+  const t1Title =
+    storeSettings.trust1Title?.trim() || DEFAULT_STORE_SETTINGS.trust1Title;
+  const t1Sub =
+    storeSettings.trust1Subtitle?.trim() || DEFAULT_STORE_SETTINGS.trust1Subtitle;
+  const t2Title =
+    storeSettings.trust2Title?.trim() || DEFAULT_STORE_SETTINGS.trust2Title;
+  const t2Sub =
+    storeSettings.trust2Subtitle?.trim() || DEFAULT_STORE_SETTINGS.trust2Subtitle;
+  const t3Title =
+    storeSettings.trust3Title?.trim() || DEFAULT_STORE_SETTINGS.trust3Title;
+  const t3Sub =
+    storeSettings.trust3Subtitle?.trim() || DEFAULT_STORE_SETTINGS.trust3Subtitle;
+  const t4Title =
+    storeSettings.trust4Title?.trim() || DEFAULT_STORE_SETTINGS.trust4Title;
+  const t4Sub =
+    storeSettings.trust4Subtitle?.trim() || DEFAULT_STORE_SETTINGS.trust4Subtitle;
 
   return (
     <section
@@ -168,7 +203,7 @@ export function HeroSection({
                   onClick={onEditHome}
                   className="text-emerald-brand font-medium underline underline-offset-2 cursor-pointer"
                 >
-                  Edit homepage text
+                  Edit banner &amp; site text
                 </button>
                 {isPreviewCatalog && (
                   <button
@@ -187,7 +222,7 @@ export function HeroSection({
           <div className="lg:col-span-7 flex flex-col gap-3">
             <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl overflow-hidden bg-stone border border-border-hairline">
               <img
-                key={current.id}
+                key={`${current.id}-${current.imageUrl.slice(0, 32)}`}
                 src={current.imageUrl}
                 alt={current.imageAlt}
                 referrerPolicy="no-referrer"
@@ -195,34 +230,41 @@ export function HeroSection({
               />
 
               {/* Prev / Next Arrows */}
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label="Previous collection banner"
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface/90 border border-border-hairline text-ink flex items-center justify-center hover:bg-surface cursor-pointer shadow-xs"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label="Next collection banner"
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface/90 border border-border-hairline text-ink flex items-center justify-center hover:bg-surface cursor-pointer shadow-xs"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+              {slides.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePrev}
+                    aria-label="Previous collection banner"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface/90 border border-border-hairline text-ink flex items-center justify-center hover:bg-surface cursor-pointer shadow-xs"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    aria-label="Next collection banner"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface/90 border border-border-hairline text-ink flex items-center justify-center hover:bg-surface cursor-pointer shadow-xs"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </>
+              )}
 
               <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/30 to-transparent flex items-end justify-between gap-4 p-4 sm:p-5">
                 <div className="text-xs sm:text-sm text-white/95">
-                  <p className="font-semibold">
-                    Free delivery on orders Rs. 5,000+
-                  </p>
-                  <p className="text-white/80 text-xs mt-0.5">
-                    Cash on Delivery · WhatsApp Order Confirmation · 7-Day Returns
-                  </p>
+                  {heroOverlayTitle && (
+                    <p className="font-semibold">{heroOverlayTitle}</p>
+                  )}
+                  {heroOverlaySubtitle && (
+                    <p className="text-white/80 text-xs mt-0.5">
+                      {heroOverlaySubtitle}
+                    </p>
+                  )}
                 </div>
                 <span className="font-mono-num text-xs font-medium text-white/90 shrink-0">
-                  0{activeIdx + 1} / 0{slides.length}
+                  {String(activeIdx + 1).padStart(2, '0')} /{' '}
+                  {String(slides.length).padStart(2, '0')}
                 </span>
               </div>
             </div>
@@ -264,10 +306,8 @@ export function HeroSection({
               strokeWidth={1.75}
             />
             <div>
-              <p className="text-sm font-semibold text-ink">Express Same-Day</p>
-              <p className="text-xs text-ink-muted mt-0.5">
-                Karachi, Lahore &amp; Islamabad
-              </p>
+              <p className="text-sm font-semibold text-ink">{t1Title}</p>
+              <p className="text-xs text-ink-muted mt-0.5">{t1Sub}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
@@ -276,10 +316,8 @@ export function HeroSection({
               strokeWidth={1.75}
             />
             <div>
-              <p className="text-sm font-semibold text-ink">Cash on Delivery</p>
-              <p className="text-xs text-ink-muted mt-0.5">
-                WhatsApp orders &amp; COD nationwide
-              </p>
+              <p className="text-sm font-semibold text-ink">{t2Title}</p>
+              <p className="text-xs text-ink-muted mt-0.5">{t2Sub}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
@@ -288,10 +326,8 @@ export function HeroSection({
               strokeWidth={1.75}
             />
             <div>
-              <p className="text-sm font-semibold text-ink">Verified Quality</p>
-              <p className="text-xs text-ink-muted mt-0.5">
-                Authentic goods &amp; live tracking
-              </p>
+              <p className="text-sm font-semibold text-ink">{t3Title}</p>
+              <p className="text-xs text-ink-muted mt-0.5">{t3Sub}</p>
             </div>
           </div>
           <button
@@ -305,11 +341,9 @@ export function HeroSection({
             />
             <div>
               <p className="text-sm font-semibold text-ink group-hover:text-emerald-brand transition-colors">
-                7-Day Easy Returns
+                {t4Title}
               </p>
-              <p className="text-xs text-ink-muted mt-0.5">
-                View return &amp; refund policy
-              </p>
+              <p className="text-xs text-ink-muted mt-0.5">{t4Sub}</p>
             </div>
           </button>
         </div>

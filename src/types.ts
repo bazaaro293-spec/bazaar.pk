@@ -1,6 +1,6 @@
 import type { Timestamp } from 'firebase/firestore';
 
-export type Category =
+export type BuiltInCategory =
   | 'Kitchen'
   | 'Perfume'
   | 'Jewelry'
@@ -12,6 +12,8 @@ export type Category =
   | 'Fragrance'
   | 'Fashion'
   | 'Home';
+
+export type Category = BuiltInCategory | (string & {});
 
 export const STOREFRONT_COLLECTIONS: Category[] = [
   'Kitchen',
@@ -43,10 +45,12 @@ export interface CollectionMeta {
   category: Category;
   label: string;
   tagline: string;
+  slideTitle?: string;
   bannerUrl: string;
   bannerAlt: string;
   /** Additional legacy categories merged into this collection view on storefront */
   aliases: Category[];
+  isCustom?: boolean;
 }
 
 export const COLLECTION_META: CollectionMeta[] = [
@@ -105,10 +109,101 @@ export function matchesCollection(
   selected: Category | 'All'
 ): boolean {
   if (selected === 'All') return true;
-  if (productCategory === selected) return true;
+  if (productCategory.toLowerCase() === selected.toLowerCase()) return true;
   const meta = COLLECTION_META.find((m) => m.category === selected);
   return meta ? meta.aliases.includes(productCategory) : false;
 }
+
+export const DEFAULT_HERO_BANNER_URL =
+  '/src/assets/images/hero_banner_editorial_1798220027746.jpg';
+
+export interface StudioAssetOption {
+  label: string;
+  url: string;
+  group: 'Banners' | 'Brand' | 'Products';
+}
+
+export const STUDIO_GALLERY_ASSETS: StudioAssetOption[] = [
+  {
+    label: 'New Editorial Hero Banner',
+    url: '/src/assets/images/hero_banner_editorial_1798220027746.jpg',
+    group: 'Banners',
+  },
+  {
+    label: 'Classic Lifestyle Hero',
+    url: '/src/assets/images/hero_lifestyle_monochrome_1797862525794.jpg',
+    group: 'Banners',
+  },
+  {
+    label: 'Bazaar Showcase Wide',
+    url: '/src/assets/images/hero_bazaar_showcase_1797848626709.jpg',
+    group: 'Banners',
+  },
+  {
+    label: 'Kitchen Collection Banner',
+    url: '/src/assets/images/banner_kitchen_bw_1797934324720.jpg',
+    group: 'Banners',
+  },
+  {
+    label: 'Jewelry Collection Banner',
+    url: '/src/assets/images/banner_jewelry_bw_1797934324809.jpg',
+    group: 'Banners',
+  },
+  {
+    label: 'Hangers Collection Banner',
+    url: '/src/assets/images/banner_hangers_bw_1797934324449.jpg',
+    group: 'Banners',
+  },
+  {
+    label: 'T-Shirts Collection Banner',
+    url: '/src/assets/images/banner_tshirts_bw_1797934323987.jpg',
+    group: 'Banners',
+  },
+  {
+    label: 'Beauty Collection Banner',
+    url: '/src/assets/images/banner_beauty_bw_1797934324287.jpg',
+    group: 'Banners',
+  },
+  {
+    label: 'bazaar.pk Logo Mark',
+    url: '/src/assets/images/bazaar_logo_mark_1797934323578.jpg',
+    group: 'Brand',
+  },
+  {
+    label: 'Oud Perfume Bottle',
+    url: '/src/assets/images/product_fragrance_1797848625356.jpg',
+    group: 'Products',
+  },
+  {
+    label: 'Chronograph Watch',
+    url: '/src/assets/images/product_watch_1797848625034.jpg',
+    group: 'Products',
+  },
+  {
+    label: 'Gooseneck Kettle',
+    url: '/src/assets/images/product_kettle_1797848626387.jpg',
+    group: 'Products',
+  },
+  {
+    label: 'Studio Headphones',
+    url: '/src/assets/images/product_headphones_1797848624658.jpg',
+    group: 'Products',
+  },
+  {
+    label: 'Apparel & Kurta',
+    url: '/src/assets/images/product_apparel_1797848627070.jpg',
+    group: 'Products',
+  },
+];
+
+export const DEFAULT_SLIDE_TITLES: Record<string, string> = {
+  Kitchen: 'Modern Kitchen Essentials',
+  Perfume: 'Signature Oud & Perfumes',
+  Jewelry: 'Minimalist Jewelry & Watches',
+  Hangers: 'Smart Wardrobe Hangers',
+  'T-Shirts': 'Everyday Cotton T-Shirts',
+  Beauty: 'Daily Beauty & Skincare',
+};
 
 export type DeliveryTag =
   | 'Express Same-Day'
@@ -411,9 +506,11 @@ export interface CustomCollectionOverride {
   category: Category;
   label: string;
   tagline: string;
+  slideTitle?: string;
   bannerUrl: string;
   visible: boolean;
   order: number;
+  isCustom?: boolean;
 }
 
 export function parseCollectionOverrides(
@@ -429,16 +526,19 @@ export function parseCollectionOverrides(
           Boolean(
             x &&
               typeof x === 'object' &&
-              typeof (x as CustomCollectionOverride).category === 'string'
+              typeof (x as CustomCollectionOverride).category === 'string' &&
+              (x as CustomCollectionOverride).category.trim().length >= 2
           )
       )
       .map((x, idx) => ({
-        category: x.category,
+        category: x.category.trim().slice(0, 40),
         label: String(x.label || x.category).slice(0, 40),
         tagline: String(x.tagline || '').slice(0, 140),
+        slideTitle: String(x.slideTitle || '').slice(0, 80),
         bannerUrl: String(x.bannerUrl || '').slice(0, 300),
         visible: x.visible !== false,
         order: Number.isFinite(Number(x.order)) ? Number(x.order) : idx,
+        isCustom: Boolean(x.isCustom),
       }));
   } catch {
     return [];
@@ -447,21 +547,72 @@ export function parseCollectionOverrides(
 
 export function resolveCollections(
   collectionConfigJson?: string
-): (CollectionMeta & { visible: boolean; order: number })[] {
+): (CollectionMeta & { visible: boolean; order: number; slideTitle: string; isCustom: boolean })[] {
   const overrides = parseCollectionOverrides(collectionConfigJson);
   const byCat = new Map(overrides.map((o) => [o.category, o]));
-  return COLLECTION_META.map((base, idx) => {
+  const builtInCats = new Set<string>(COLLECTION_META.map((b) => b.category));
+
+  const builtInResolved = COLLECTION_META.map((base, idx) => {
     const ov = byCat.get(base.category);
-    if (!ov) return { ...base, visible: true, order: idx };
+    const defaultSlide = DEFAULT_SLIDE_TITLES[base.category] || base.label;
+    if (!ov) {
+      return {
+        ...base,
+        slideTitle: defaultSlide,
+        visible: true,
+        order: idx,
+        isCustom: false,
+      };
+    }
     return {
       ...base,
       label: ov.label.trim() || base.label,
       tagline: ov.tagline.trim() || base.tagline,
+      slideTitle: ov.slideTitle?.trim() || defaultSlide,
       bannerUrl: ov.bannerUrl.trim() || base.bannerUrl,
       visible: ov.visible !== false,
       order: ov.order,
+      isCustom: false,
     };
-  }).sort((a, b) => a.order - b.order);
+  });
+
+  const customResolved = overrides
+    .filter((ov) => !builtInCats.has(ov.category))
+    .map((ov, idx) => ({
+      category: ov.category,
+      label: ov.label.trim() || ov.category,
+      tagline: ov.tagline.trim() || `Explore our curated ${ov.label || ov.category} collection`,
+      slideTitle: ov.slideTitle?.trim() || ov.label.trim() || ov.category,
+      bannerUrl: ov.bannerUrl.trim() || DEFAULT_HERO_BANNER_URL,
+      bannerAlt: `${ov.label || ov.category} collection banner`,
+      aliases: [] as Category[],
+      visible: ov.visible !== false,
+      order: Number.isFinite(ov.order) ? ov.order : COLLECTION_META.length + idx,
+      isCustom: true,
+    }));
+
+  return [...builtInResolved, ...customResolved].sort((a, b) => a.order - b.order);
+}
+
+export function getAllAvailableCategories(
+  collectionConfigJson?: string
+): Category[] {
+  const resolved = resolveCollections(collectionConfigJson);
+  const seen = new Set<string>();
+  const out: Category[] = [];
+  for (const col of resolved) {
+    if (!seen.has(col.category)) {
+      seen.add(col.category);
+      out.push(col.category);
+    }
+  }
+  for (const cat of CATEGORIES) {
+    if (!seen.has(cat)) {
+      seen.add(cat);
+      out.push(cat);
+    }
+  }
+  return out;
 }
 
 export interface StoreSettings {
@@ -485,6 +636,28 @@ export interface StoreSettings {
   themeInk?: string;
   themeRadius?: ThemeRadius;
   collectionConfigJson?: string;
+  storeLogoUrl?: string;
+  announcementEnabled?: boolean;
+  heroBannerUrl?: string;
+  heroEyebrow?: string;
+  heroOverlayTitle?: string;
+  heroOverlaySubtitle?: string;
+  heroAutoPlay?: boolean;
+  brandPromiseKicker?: string;
+  brandPromiseHeading?: string;
+  footerDescription?: string;
+  footerPaymentsLine?: string;
+  footerLocationLine?: string;
+  whatsappCtaTitle?: string;
+  whatsappCtaSubtitle?: string;
+  trust1Title?: string;
+  trust1Subtitle?: string;
+  trust2Title?: string;
+  trust2Subtitle?: string;
+  trust3Title?: string;
+  trust3Subtitle?: string;
+  trust4Title?: string;
+  trust4Subtitle?: string;
   ordersEnabled?: boolean;
   maintenanceMode?: boolean;
 }
@@ -509,7 +682,7 @@ export interface PageViewRecord {
   createdAt?: Timestamp | Date | null;
 }
 
-export const LIVE_STORE_URL = 'https://bazaar-pk-7o66.netlify.app';
+export const LIVE_STORE_URL = 'https://bazaar-pk.bazaaro293.workers.dev';
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   whatsappNumber: '03065568912',
@@ -532,6 +705,29 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   themeInk: '#0a0a0a',
   themeRadius: 'rounded',
   collectionConfigJson: '',
+  storeLogoUrl: '',
+  announcementEnabled: true,
+  heroBannerUrl: '',
+  heroEyebrow: 'bazaar.pk · Nationwide Pakistan',
+  heroOverlayTitle: 'Free delivery on orders Rs. 5,000+',
+  heroOverlaySubtitle: 'Cash on Delivery · WhatsApp Order Confirmation · 7-Day Returns',
+  heroAutoPlay: true,
+  brandPromiseKicker: 'Why shop bazaar.pk',
+  brandPromiseHeading: 'Simple, reliable shopping across Pakistan.',
+  footerDescription:
+    'Modern online store delivering verified kitchenware, perfumes, jewelry, clothes hangers, t-shirts, and beauty essentials across Pakistan.',
+  footerPaymentsLine: 'Cash on Delivery · EasyPaisa · JazzCash · Debit / Credit Card',
+  footerLocationLine: 'Karachi · Lahore · Islamabad · Nationwide',
+  whatsappCtaTitle: 'Order directly or chat on WhatsApp Business',
+  whatsappCtaSubtitle: 'Fast order confirmation, delivery updates, and product help',
+  trust1Title: 'Express Same-Day',
+  trust1Subtitle: 'Karachi, Lahore & Islamabad',
+  trust2Title: 'Cash on Delivery',
+  trust2Subtitle: 'WhatsApp orders & COD nationwide',
+  trust3Title: 'Verified Quality',
+  trust3Subtitle: 'Authentic goods & live tracking',
+  trust4Title: '7-Day Easy Returns',
+  trust4Subtitle: 'View return & refund policy',
   ordersEnabled: true,
   maintenanceMode: false,
 };

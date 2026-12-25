@@ -6,6 +6,7 @@ import {
   type AppView,
   type Category,
 } from '../types';
+import { useMedia } from '../lib/MediaContext';
 
 interface HeaderProps {
   activeView: AppView;
@@ -13,6 +14,8 @@ interface HeaderProps {
   isAdmin: boolean;
   user: User | null;
   cartCount: number;
+  storeName?: string;
+  storeLogoUrl?: string;
   collectionConfigJson?: string;
   onNavigate: (view: AppView) => void;
   onSelectCategory: (category: Category | 'All') => void;
@@ -27,6 +30,8 @@ export function Header({
   isAdmin,
   user,
   cartCount,
+  storeName,
+  storeLogoUrl,
   collectionConfigJson,
   onNavigate,
   onSelectCategory,
@@ -34,6 +39,9 @@ export function Header({
   onSignIn,
   onSignOut,
 }: HeaderProps) {
+  const { resolve } = useMedia();
+  const displayName = storeName?.trim() || 'bazaar.pk';
+  const resolvedLogo = resolve(storeLogoUrl, BRAND_LOGO_URL);
   const visibleCollections = resolveCollections(collectionConfigJson).filter(
     (c) => c.visible
   );
@@ -63,13 +71,13 @@ export function Header({
           className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
         >
           <img
-            src={BRAND_LOGO_URL}
-            alt="bazaar.pk logo"
+            src={resolvedLogo}
+            alt={`${displayName} logo`}
             referrerPolicy="no-referrer"
             className="w-8 h-8 rounded-md object-cover border border-border-hairline bg-ink shrink-0"
           />
           <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-ink">
-            bazaar.pk
+            {displayName}
           </span>
         </button>
 

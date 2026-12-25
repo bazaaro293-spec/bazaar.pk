@@ -87,10 +87,10 @@ export function DomainPanel({
           <Globe2 className="w-5 h-5 text-ink shrink-0 mt-0.5" />
           <div>
             <h2 className="font-display text-lg font-bold text-ink">
-              Domain &amp; Netlify Hosting
+              Domain &amp; Hosting
             </h2>
             <p className="text-xs text-ink-muted mt-0.5">
-              Connect your real Netlify link or custom domain (like{' '}
+              Connect your live Cloudflare Workers link or custom domain (like{' '}
               <code>https://bazaar.pk</code>). All SEO canonicals, sitemaps, and
               social share links automatically use this address.
             </p>
@@ -111,7 +111,7 @@ export function DomainPanel({
               maxLength={160}
               value={liveDomain}
               onChange={(e) => setLiveDomain(e.target.value)}
-              placeholder="https://bazaar-pk-7o66.netlify.app"
+              placeholder={LIVE_STORE_URL}
               className="flex-1 h-11 px-3.5 text-sm font-mono-num bg-canvas border border-border-hairline rounded-md text-ink focus:border-ink focus:outline-none"
             />
             <button
@@ -123,7 +123,7 @@ export function DomainPanel({
             </button>
           </div>
           <p className="text-xs text-ink-muted">
-            Current Netlify deploy:{' '}
+            Live Cloudflare URL:{' '}
             <a
               href={LIVE_STORE_URL}
               target="_blank"
@@ -174,75 +174,28 @@ export function DomainPanel({
         </div>
       </div>
 
-      {/* Real Netlify Custom Domain DNS Guide */}
+      {/* Custom Domain Guide */}
       <div className="bg-surface border border-border-hairline rounded-lg p-6 sm:p-8 space-y-5">
         <h3 className="font-display text-base font-bold text-ink">
-          How to connect a real custom domain on Netlify (.com / .pk)
+          How to connect a custom domain (.com / .pk) on Cloudflare Workers
         </h3>
 
         <ol className="space-y-3 text-xs sm:text-sm text-ink-muted list-decimal list-inside">
           <li>
-            Open your Netlify dashboard &rarr; select your site &rarr;{' '}
-            <strong className="text-ink">Domain management</strong> &rarr;{' '}
-            <strong className="text-ink">Add a domain</strong>.
+            Open your Cloudflare dashboard &rarr; select Worker{' '}
+            <strong className="text-ink">bazaar-pk</strong> &rarr;{' '}
+            <strong className="text-ink">Domains</strong> &rarr;{' '}
+            <strong className="text-ink">Add Domain</strong>.
           </li>
           <li>
             Type your purchased domain (e.g. <code>yourstore.pk</code> or{' '}
-            <code>yourstore.com</code>) and verify ownership.
+            <code>yourstore.com</code>) and follow Cloudflare&rsquo;s automatic DNS setup.
           </li>
           <li>
-            At your domain registrar (PKNIC, Namecheap, GoDaddy), add these two
-            exact DNS records:
+            Once connected, paste your custom domain URL in the box above and click{' '}
+            <strong className="text-ink">Save domain</strong>.
           </li>
         </ol>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="p-4 rounded-lg bg-canvas border border-border-hairline space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-ink">
-                A Record (Root @)
-              </span>
-              <button
-                type="button"
-                onClick={() => copyValue('arec', '75.2.60.5', 'A record IP')}
-                className="text-xs font-medium text-ink underline cursor-pointer inline-flex items-center gap-1"
-              >
-                {copied === 'arec' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                Copy
-              </button>
-            </div>
-            <p className="font-mono-num text-sm font-bold text-ink">
-              75.2.60.5
-            </p>
-            <p className="text-[11px] text-ink-muted">Host / Name: <code>@</code></p>
-          </div>
-
-          <div className="p-4 rounded-lg bg-canvas border border-border-hairline space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-ink">
-                CNAME Record (www)
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  copyValue(
-                    'cname',
-                    'bazaar-pk-7o66.netlify.app',
-                    'CNAME target'
-                  )
-                }
-                className="text-xs font-medium text-ink underline cursor-pointer inline-flex items-center gap-1"
-              >
-                {copied === 'cname' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                Copy
-              </button>
-            </div>
-            <p className="font-mono-num text-xs sm:text-sm font-bold text-ink break-all">
-              bazaar-pk-7o66.netlify.app
-            </p>
-            <p className="text-[11px] text-ink-muted">Host / Name: <code>www</code></p>
-          </div>
-        </div>
 
         <div className="p-4 rounded-lg bg-canvas border border-border-hairline flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-ink shrink-0 mt-0.5" />

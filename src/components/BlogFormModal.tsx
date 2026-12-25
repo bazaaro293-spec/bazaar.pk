@@ -7,9 +7,11 @@ import {
   type BlogPostInput,
   type Category,
 } from '../types';
+import { ImagePickerField } from './ImagePickerField';
 
 interface BlogFormModalProps {
   post: BlogPost | null;
+  availableCategories?: Category[];
   onClose: () => void;
   onSave: (input: BlogPostInput, existingId?: string) => Promise<void>;
 }
@@ -25,7 +27,16 @@ function toSlug(value: string): string {
     .slice(0, MAX_LENGTHS.blogSlug);
 }
 
-export function BlogFormModal({ post, onClose, onSave }: BlogFormModalProps) {
+export function BlogFormModal({
+  post,
+  availableCategories,
+  onClose,
+  onSave,
+}: BlogFormModalProps) {
+  const categoryOptions =
+    availableCategories && availableCategories.length > 0
+      ? availableCategories
+      : CATEGORIES;
   const [title, setTitle] = useState(post?.title ?? '');
   const [slug, setSlug] = useState(post?.slug ?? '');
   const [category, setCategory] = useState<Category>(
@@ -162,7 +173,7 @@ export function BlogFormModal({ post, onClose, onSave }: BlogFormModalProps) {
                 onChange={(e) => setCategory(e.target.value as Category)}
                 className="w-full h-10 px-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none cursor-pointer"
               >
-                {CATEGORIES.map((c) => (
+                {categoryOptions.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -227,19 +238,13 @@ export function BlogFormModal({ post, onClose, onSave }: BlogFormModalProps) {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-ink-muted mb-1.5">
-              Cover image URL (optional)
-            </label>
-            <input
-              type="text"
-              maxLength={MAX_LENGTHS.imageUrl}
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="/src/assets/images/product_headphones_..."
-              className="w-full h-10 px-3 text-sm bg-canvas border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none"
-            />
-          </div>
+          <ImagePickerField
+            label="Cover Photo (optional)"
+            value={imageUrl}
+            prefix="blog"
+            onChange={setImageUrl}
+            onError={setError}
+          />
 
           <div>
             <label className="block text-xs font-medium text-ink-muted mb-1.5">

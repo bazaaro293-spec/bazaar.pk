@@ -7,7 +7,7 @@ import type {
   StoreSettings,
 } from '../types';
 
-const DEFAULT_IMAGE = '/src/assets/images/hero_lifestyle_monochrome_1797862525794.jpg';
+const DEFAULT_IMAGE = '/src/assets/images/hero_banner_editorial_1798220027746.jpg';
 const DEFAULT_TITLE = 'bazaar.pk – Online Shopping & Fast Delivery in Pakistan';
 const DEFAULT_DESC =
   'Shop kitchenware, perfumes, jewelry, clothes hangers, t-shirts, and beauty essentials on bazaar.pk with Cash on Delivery and fast shipping across Pakistan.';
@@ -135,7 +135,10 @@ export function applyPageSeo(params: {
     `${storeName}, online shopping Pakistan, Cash on Delivery, kitchenware, perfume, jewelry, clothes hangers, t-shirts, beauty`;
   let robots = storeSettings?.seoNoIndex ? 'noindex, nofollow' : 'index, follow';
   let ogType = 'website';
-  let ogImage = globalOgImage || DEFAULT_IMAGE;
+  let ogImage =
+    globalOgImage && !globalOgImage.startsWith('media:')
+      ? globalOgImage
+      : DEFAULT_IMAGE;
   let canonicalUrl = `${origin}/`;
   let schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -251,7 +254,7 @@ export function applyPageSeo(params: {
       blogPost.seoKeywords ||
       `${blogPost.category} Pakistan, ${blogPost.title}, bazaar.pk`;
     ogType = 'article';
-    if (blogPost.imageUrl) {
+    if (blogPost.imageUrl && !blogPost.imageUrl.startsWith('media:')) {
       ogImage = blogPost.imageUrl;
     }
     canonicalUrl = `${origin}/?blog=${encodeURIComponent(blogPost.slug)}`;
@@ -311,7 +314,7 @@ export function applyPageSeo(params: {
       product.seoKeywords?.trim() ||
       `${product.title}, ${product.brand}, ${product.category} Pakistan, buy ${product.title} online, ${product.sku}, bazaar.pk`;
     ogType = 'product';
-    if (product.imageUrl) {
+    if (product.imageUrl && !product.imageUrl.startsWith('media:')) {
       ogImage = product.imageUrl;
     }
     canonicalUrl = `${origin}/?product=${encodeURIComponent(product.id)}`;
@@ -390,7 +393,10 @@ export function applyPageSeo(params: {
       ],
     };
   } else if (selectedCategory !== 'All') {
-    const catMeta = CATEGORY_SEO[selectedCategory];
+    const catMeta = CATEGORY_SEO[selectedCategory] || {
+      title: `${selectedCategory} Online in Pakistan | ${storeName}`,
+      desc: `Explore ${selectedCategory} products on ${storeName} with Cash on Delivery and fast nationwide shipping across Pakistan.`,
+    };
     title = catMeta.title;
     description = catMeta.desc;
     keywords = `${selectedCategory} Pakistan, buy ${selectedCategory} online, Cash on Delivery ${selectedCategory}, bazaar.pk`;

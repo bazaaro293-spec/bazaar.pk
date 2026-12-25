@@ -1,7 +1,7 @@
 import type { Product, ProductInput } from '../types';
 
 export const HERO_IMAGE =
-  '/src/assets/images/hero_lifestyle_monochrome_1797862525794.jpg';
+  '/src/assets/images/hero_banner_editorial_1798220027746.jpg';
 
 export interface StarterProductSeed extends ProductInput {
   id: string;

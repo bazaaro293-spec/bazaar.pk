@@ -26,8 +26,10 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Kitchen", "Perfume", "Jewelry", "Hangers", "T-Shirts", "Beauty", "Electronics", "Watches", "Fragrance", "Fashion", "Home"],
-          "description": "Storefront collection category."
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9 &\\-]+$",
+          "description": "Storefront collection category (built-in or owner-created)."
         },
         "price": {
           "type": "number",
@@ -369,7 +371,9 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Kitchen", "Perfume", "Jewelry", "Hangers", "T-Shirts", "Beauty", "Electronics", "Watches", "Fragrance", "Fashion", "Home"],
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9 &\\-]+$",
           "description": "Related product collection for internal linking."
         },
         "seoKeywords": {
@@ -528,9 +532,85 @@
         },
         "collectionConfigJson": {
           "type": "string",
-          "maxLength": 3000,
-          "description": "Serialized JSON array for custom collection labels, taglines, banners, and visibility."
+          "maxLength": 10000,
+          "description": "Serialized JSON array for custom collection labels, taglines, slide titles, banners, and visibility."
         },
+        "storeLogoUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Custom logo image path, HTTPS URL, or media:<id> reference."
+        },
+        "announcementEnabled": {
+          "type": "boolean",
+          "description": "Whether the top announcement bar is displayed on the storefront."
+        },
+        "heroBannerUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Primary hero banner image path, HTTPS URL, or media:<id> reference."
+        },
+        "heroEyebrow": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Small uppercase eyebrow text above the hero headline."
+        },
+        "heroOverlayTitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Promo title overlaid on the bottom of the hero banner image."
+        },
+        "heroOverlaySubtitle": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Promo subtitle overlaid on the bottom of the hero banner image."
+        },
+        "heroAutoPlay": {
+          "type": "boolean",
+          "description": "Whether the hero banner automatically cycles through collection slides."
+        },
+        "brandPromiseKicker": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Small kicker text above the brand promise heading."
+        },
+        "brandPromiseHeading": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Main heading for the brand promise section."
+        },
+        "footerDescription": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "Store description shown in the footer."
+        },
+        "footerPaymentsLine": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Payment methods summary text shown in the footer."
+        },
+        "footerLocationLine": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Delivery regions/cities line shown in the footer bottom bar."
+        },
+        "whatsappCtaTitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Heading for the footer WhatsApp Business banner."
+        },
+        "whatsappCtaSubtitle": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Subtitle for the footer WhatsApp Business banner."
+        },
+        "trust1Title": { "type": "string", "maxLength": 60 },
+        "trust1Subtitle": { "type": "string", "maxLength": 100 },
+        "trust2Title": { "type": "string", "maxLength": 60 },
+        "trust2Subtitle": { "type": "string", "maxLength": 100 },
+        "trust3Title": { "type": "string", "maxLength": 60 },
+        "trust3Subtitle": { "type": "string", "maxLength": 100 },
+        "trust4Title": { "type": "string", "maxLength": 60 },
+        "trust4Subtitle": { "type": "string", "maxLength": 100 },
         "ordersEnabled": {
           "type": "boolean",
           "description": "When false, temporarily pauses new checkout orders on the storefront."
@@ -649,6 +729,36 @@
         }
       },
       "required": ["path", "pageLabel", "device", "source", "visitorKey", "dayKey", "createdAt"]
+    },
+    "SiteMedia": {
+      "title": "SiteMedia",
+      "description": "Compressed image assets uploaded by the store owner (logo, hero banner, collection banners, product photos).",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Human-readable name of the uploaded image."
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp"],
+          "description": "MIME type of the compressed image."
+        },
+        "dataUrl": {
+          "type": "string",
+          "maxLength": 280000,
+          "pattern": "^data:image/(jpeg|png|webp);base64,",
+          "description": "Compressed base64 image data URL (~200KB binary max)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server upload timestamp."
+        }
+      },
+      "required": ["label", "mimeType", "dataUrl", "updatedAt"]
     }
   },
   "firestore": {
@@ -687,6 +797,10 @@
     "/pageViews/{viewId}": {
       "schema": { "$ref": "#/entities/PageView" },
       "description": "Anonymous page view records created by visitors and read/deleted strictly by admins."
+    },
+    "/siteMedia/{mediaId}": {
+      "schema": { "$ref": "#/entities/SiteMedia" },
+      "description": "Publicly readable compressed storefront images uploaded strictly by admins."
     }
   }
 }

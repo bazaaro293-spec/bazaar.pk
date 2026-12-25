@@ -2,11 +2,13 @@ import { MessageCircle } from 'lucide-react';
 import {
   BRAND_LOGO_URL,
   buildWhatsAppUrl,
+  DEFAULT_STORE_SETTINGS,
   resolveCollections,
   type AppView,
   type Category,
   type StoreSettings,
 } from '../types';
+import { useMedia } from '../lib/MediaContext';
 
 interface FooterProps {
   storeSettings: StoreSettings;
@@ -28,13 +30,31 @@ export function Footer({
     }, 30);
   };
 
+  const { resolve } = useMedia();
+  const displayName = storeSettings.storeName?.trim() || 'bazaar.pk';
+  const resolvedLogo = resolve(storeSettings.storeLogoUrl, BRAND_LOGO_URL);
   const waUrl = buildWhatsAppUrl(
     storeSettings.whatsappNumber,
-    'Assalam-o-Alaikum! I have a question about bazaar.pk.'
+    `Assalam-o-Alaikum! I have a question about ${displayName}.`
   );
   const visibleCollections = resolveCollections(
     storeSettings.collectionConfigJson
   ).filter((c) => c.visible);
+  const footerDesc =
+    storeSettings.footerDescription?.trim() ||
+    DEFAULT_STORE_SETTINGS.footerDescription;
+  const footerPayments =
+    storeSettings.footerPaymentsLine?.trim() ||
+    DEFAULT_STORE_SETTINGS.footerPaymentsLine;
+  const footerLocation =
+    storeSettings.footerLocationLine?.trim() ||
+    DEFAULT_STORE_SETTINGS.footerLocationLine;
+  const waTitle =
+    storeSettings.whatsappCtaTitle?.trim() ||
+    DEFAULT_STORE_SETTINGS.whatsappCtaTitle;
+  const waSubtitle =
+    storeSettings.whatsappCtaSubtitle?.trim() ||
+    DEFAULT_STORE_SETTINGS.whatsappCtaSubtitle;
 
   return (
     <footer className="bg-ink text-white border-t border-neutral-800">
@@ -43,22 +63,20 @@ export function Footer({
           <div className="lg:col-span-2">
             <div className="inline-flex items-center gap-2.5 mb-3">
               <img
-                src={BRAND_LOGO_URL}
-                alt="bazaar.pk logo"
+                src={resolvedLogo}
+                alt={`${displayName} logo`}
                 referrerPolicy="no-referrer"
                 className="w-8 h-8 rounded-md object-cover border border-neutral-700 shrink-0"
               />
               <p className="font-display text-2xl font-bold tracking-tight text-white">
-                bazaar.pk
+                {displayName}
               </p>
             </div>
             <p className="text-sm text-neutral-300 max-w-[42ch] leading-relaxed mb-5">
-              Modern online store delivering verified kitchenware, perfumes,
-              jewelry, clothes hangers, t-shirts, and beauty essentials across
-              Pakistan.
+              {footerDesc}
             </p>
             <p className="text-xs text-neutral-400 tracking-wide">
-              Cash on Delivery · EasyPaisa · JazzCash · Debit / Credit Card
+              {footerPayments}
             </p>
           </div>
 
@@ -170,10 +188,10 @@ export function Footer({
           <div className="mt-12 p-5 sm:p-6 rounded-xl bg-white/5 border border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p className="text-sm sm:text-base font-semibold text-white">
-                Order directly or chat on WhatsApp Business
+                {waTitle}
               </p>
               <p className="text-xs text-neutral-300 mt-1">
-                Fast order confirmation, delivery updates, and product help —{' '}
+                {waSubtitle} —{' '}
                 <span className="font-mono-num text-white">
                   {storeSettings.whatsappNumber}
                 </span>
@@ -192,8 +210,8 @@ export function Footer({
         )}
 
         <div className="mt-8 pt-6 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-400">
-          <span>© 2026 {storeSettings.storeName || 'bazaar.pk'}. All rights reserved.</span>
-          <span>Karachi · Lahore · Islamabad · Nationwide</span>
+          <span>© 2026 {displayName}. All rights reserved.</span>
+          <span>{footerLocation}</span>
         </div>
       </div>
     </footer>

@@ -41,6 +41,7 @@ import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { STARTER_PRODUCTS } from './starterCatalog';
 import { STARTER_BLOG_POSTS } from './starterBlog';
 import { DEFAULT_SITE_PAGES } from './defaultSitePages';
+import { MEDIA_PREFIX, makeMediaId, type SiteMediaMap } from './mediaCache';
 
 function clampString(value: string, maxLen: number): string {
   return value.trim().slice(0, maxLen);
@@ -707,6 +708,82 @@ export async function fetchStoreSettings(): Promise<StoreSettings> {
           ? data.themeRadius
           : 'rounded',
       collectionConfigJson: data.collectionConfigJson ?? '',
+      storeLogoUrl: data.storeLogoUrl ?? '',
+      announcementEnabled: data.announcementEnabled !== false,
+      heroBannerUrl: data.heroBannerUrl ?? '',
+      heroEyebrow:
+        data.heroEyebrow !== undefined
+          ? data.heroEyebrow
+          : DEFAULT_STORE_SETTINGS.heroEyebrow,
+      heroOverlayTitle:
+        data.heroOverlayTitle !== undefined
+          ? data.heroOverlayTitle
+          : DEFAULT_STORE_SETTINGS.heroOverlayTitle,
+      heroOverlaySubtitle:
+        data.heroOverlaySubtitle !== undefined
+          ? data.heroOverlaySubtitle
+          : DEFAULT_STORE_SETTINGS.heroOverlaySubtitle,
+      heroAutoPlay: data.heroAutoPlay !== false,
+      brandPromiseKicker:
+        data.brandPromiseKicker !== undefined
+          ? data.brandPromiseKicker
+          : DEFAULT_STORE_SETTINGS.brandPromiseKicker,
+      brandPromiseHeading:
+        data.brandPromiseHeading !== undefined
+          ? data.brandPromiseHeading
+          : DEFAULT_STORE_SETTINGS.brandPromiseHeading,
+      footerDescription:
+        data.footerDescription !== undefined
+          ? data.footerDescription
+          : DEFAULT_STORE_SETTINGS.footerDescription,
+      footerPaymentsLine:
+        data.footerPaymentsLine !== undefined
+          ? data.footerPaymentsLine
+          : DEFAULT_STORE_SETTINGS.footerPaymentsLine,
+      footerLocationLine:
+        data.footerLocationLine !== undefined
+          ? data.footerLocationLine
+          : DEFAULT_STORE_SETTINGS.footerLocationLine,
+      whatsappCtaTitle:
+        data.whatsappCtaTitle !== undefined
+          ? data.whatsappCtaTitle
+          : DEFAULT_STORE_SETTINGS.whatsappCtaTitle,
+      whatsappCtaSubtitle:
+        data.whatsappCtaSubtitle !== undefined
+          ? data.whatsappCtaSubtitle
+          : DEFAULT_STORE_SETTINGS.whatsappCtaSubtitle,
+      trust1Title:
+        data.trust1Title !== undefined
+          ? data.trust1Title
+          : DEFAULT_STORE_SETTINGS.trust1Title,
+      trust1Subtitle:
+        data.trust1Subtitle !== undefined
+          ? data.trust1Subtitle
+          : DEFAULT_STORE_SETTINGS.trust1Subtitle,
+      trust2Title:
+        data.trust2Title !== undefined
+          ? data.trust2Title
+          : DEFAULT_STORE_SETTINGS.trust2Title,
+      trust2Subtitle:
+        data.trust2Subtitle !== undefined
+          ? data.trust2Subtitle
+          : DEFAULT_STORE_SETTINGS.trust2Subtitle,
+      trust3Title:
+        data.trust3Title !== undefined
+          ? data.trust3Title
+          : DEFAULT_STORE_SETTINGS.trust3Title,
+      trust3Subtitle:
+        data.trust3Subtitle !== undefined
+          ? data.trust3Subtitle
+          : DEFAULT_STORE_SETTINGS.trust3Subtitle,
+      trust4Title:
+        data.trust4Title !== undefined
+          ? data.trust4Title
+          : DEFAULT_STORE_SETTINGS.trust4Title,
+      trust4Subtitle:
+        data.trust4Subtitle !== undefined
+          ? data.trust4Subtitle
+          : DEFAULT_STORE_SETTINGS.trust4Subtitle,
       ordersEnabled: data.ordersEnabled !== false,
       maintenanceMode: Boolean(data.maintenanceMode),
     };
@@ -771,13 +848,82 @@ export async function saveStoreSettings(settings: StoreSettings): Promise<void> 
       themeSurface: cleanHex(settings.themeSurface),
       themeInk: cleanHex(settings.themeInk),
       themeRadius: radius,
-      collectionConfigJson: (settings.collectionConfigJson || '').slice(0, 3000),
+      collectionConfigJson: (settings.collectionConfigJson || '').slice(0, 10000),
+      storeLogoUrl: clampString(settings.storeLogoUrl || '', MAX_LENGTHS.imageUrl),
+      announcementEnabled: settings.announcementEnabled !== false,
+      heroBannerUrl: clampString(settings.heroBannerUrl || '', MAX_LENGTHS.imageUrl),
+      heroEyebrow: clampString(settings.heroEyebrow ?? '', 80),
+      heroOverlayTitle: clampString(settings.heroOverlayTitle ?? '', 120),
+      heroOverlaySubtitle: clampString(settings.heroOverlaySubtitle ?? '', 200),
+      heroAutoPlay: settings.heroAutoPlay !== false,
+      brandPromiseKicker: clampString(settings.brandPromiseKicker ?? '', 80),
+      brandPromiseHeading: clampString(settings.brandPromiseHeading ?? '', 160),
+      footerDescription: clampString(settings.footerDescription ?? '', 320),
+      footerPaymentsLine: clampString(settings.footerPaymentsLine ?? '', 160),
+      footerLocationLine: clampString(settings.footerLocationLine ?? '', 120),
+      whatsappCtaTitle: clampString(settings.whatsappCtaTitle ?? '', 120),
+      whatsappCtaSubtitle: clampString(settings.whatsappCtaSubtitle ?? '', 200),
+      trust1Title: clampString(settings.trust1Title ?? '', 60),
+      trust1Subtitle: clampString(settings.trust1Subtitle ?? '', 100),
+      trust2Title: clampString(settings.trust2Title ?? '', 60),
+      trust2Subtitle: clampString(settings.trust2Subtitle ?? '', 100),
+      trust3Title: clampString(settings.trust3Title ?? '', 60),
+      trust3Subtitle: clampString(settings.trust3Subtitle ?? '', 100),
+      trust4Title: clampString(settings.trust4Title ?? '', 60),
+      trust4Subtitle: clampString(settings.trust4Subtitle ?? '', 100),
       ordersEnabled: settings.ordersEnabled !== false,
       maintenanceMode: Boolean(settings.maintenanceMode),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function fetchAllSiteMedia(): Promise<SiteMediaMap> {
+  const path = 'siteMedia';
+  try {
+    const snap = await getDocs(collection(db, path));
+    const map: SiteMediaMap = {};
+    snap.docs.forEach((d) => {
+      const data = d.data() as { dataUrl?: unknown };
+      if (typeof data.dataUrl === 'string' && data.dataUrl.startsWith('data:image/')) {
+        map[d.id] = data.dataUrl;
+      }
+    });
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export async function uploadSiteMedia(params: {
+  label: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+  dataUrl: string;
+  prefix?: string;
+}): Promise<{ id: string; ref: string; dataUrl: string }> {
+  const id = makeMediaId(params.prefix || 'img');
+  const path = `siteMedia/${id}`;
+  try {
+    await setDoc(doc(db, 'siteMedia', id), {
+      label: clampString(params.label || 'Custom Image', 80) || 'Custom Image',
+      mimeType: params.mimeType,
+      dataUrl: params.dataUrl,
+      updatedAt: serverTimestamp(),
+    });
+    return { id, ref: `${MEDIA_PREFIX}${id}`, dataUrl: params.dataUrl };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteSiteMedia(mediaId: string): Promise<void> {
+  const path = `siteMedia/${mediaId}`;
+  try {
+    await deleteDoc(doc(db, 'siteMedia', mediaId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

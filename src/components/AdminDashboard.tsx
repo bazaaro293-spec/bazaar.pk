@@ -12,6 +12,7 @@ import {
   Globe,
   Globe2,
   LayoutDashboard,
+  LayoutTemplate,
   MapPin,
   Menu,
   MessageCircle,
@@ -32,6 +33,7 @@ import {
   CATEGORIES,
   formatDate,
   formatPKR,
+  getAllAvailableCategories,
   getDeliveryLabel,
   getPaymentLabel,
   MAX_LENGTHS,
@@ -76,10 +78,12 @@ import { ThemeStudioPanel } from './ThemeStudioPanel';
 import { CollectionsManagerPanel } from './CollectionsManagerPanel';
 import { DomainPanel } from './DomainPanel';
 import { AnalyticsPanel } from './AnalyticsPanel';
+import { StorefrontEditorPanel } from './StorefrontEditorPanel';
 
 export type AdminTab =
   | 'overview'
   | 'analytics'
+  | 'storefront'
   | 'inventory'
   | 'orders'
   | 'collections'
@@ -256,13 +260,19 @@ export function AdminDashboard({
     }));
   }, [orders]);
 
+  const availableCategories = useMemo(
+    () => getAllAvailableCategories(storeSettings.collectionConfigJson),
+    [storeSettings.collectionConfigJson]
+  );
+
   const categoryInventory = useMemo(() => {
-    return CATEGORIES.map((cat) => {
+    const keys = availableCategories.length > 0 ? availableCategories : CATEGORIES;
+    return keys.map((cat) => {
       const items = products.filter((p) => p.category === cat);
       const units = items.reduce((s, p) => s + p.stock, 0);
       return { category: cat, skuCount: items.length, units };
     });
-  }, [products]);
+  }, [products, availableCategories]);
 
   const filteredProducts = useMemo(() => {
     const q = invSearch.trim().toLowerCase();
@@ -546,6 +556,8 @@ export function AdminDashboard({
       ? 'Overview'
       : tab === 'analytics'
       ? 'Traffic & Analytics'
+      : tab === 'storefront'
+      ? 'A-to-Z Site Editor'
       : tab === 'inventory'
       ? 'Products'
       : tab === 'collections'
@@ -565,7 +577,7 @@ export function AdminDashboard({
       : tab === 'theme'
       ? 'Theme Studio'
       : tab === 'domain'
-      ? 'Domain & Netlify'
+      ? 'Domain & Hosting'
       : tab === 'settings'
       ? 'Settings'
       : 'Orders';
@@ -594,6 +606,7 @@ export function AdminDashboard({
       heading: 'Store',
       items: [
         { key: 'overview', label: 'Overview', tab: 'overview', icon: LayoutDashboard },
+        { key: 'storefront', label: 'A-to-Z Site Editor', tab: 'storefront', icon: LayoutTemplate },
         { key: 'analytics', label: 'Traffic & Analytics', tab: 'analytics', icon: Activity },
         { key: 'orders', label: 'Orders', tab: 'orders', icon: ClipboardList, badge: orders.length },
         { key: 'inventory', label: 'Products', tab: 'inventory', icon: Boxes, badge: products.length },
@@ -615,7 +628,7 @@ export function AdminDashboard({
       heading: 'Design & Domain',
       items: [
         { key: 'theme', label: 'Theme Studio', tab: 'theme', icon: Palette },
-        { key: 'domain', label: 'Domain & Netlify', tab: 'domain', icon: Globe2 },
+        { key: 'domain', label: 'Domain & Hosting', tab: 'domain', icon: Globe2 },
         { key: 'settings', label: 'Settings', tab: 'settings', icon: Settings },
       ],
     },
@@ -1077,7 +1090,7 @@ export function AdminDashboard({
                     className="h-10 px-3 text-sm bg-surface border border-border-hairline rounded-md text-ink focus:border-emerald-brand focus:outline-none cursor-pointer"
                   >
                     <option value="All">All categories</option>
-                    {CATEGORIES.map((c) => (
+                    {availableCategories.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
@@ -1747,6 +1760,18 @@ export function AdminDashboard({
             </section>
           )}
 
+          {/* A-TO-Z SITE EDITOR TAB */}
+          {tab === 'storefront' && (
+            <StorefrontEditorPanel
+              storeSettings={storeSettings}
+              homePage={sitePages.home}
+              onSettingsChanged={onSettingsChanged}
+              onPagesChanged={onPagesChanged}
+              onNotice={showNotice}
+              onError={setError}
+            />
+          )}
+
           {/* COLLECTIONS TAB */}
           {tab === 'collections' && (
             <CollectionsManagerPanel
@@ -1935,6 +1960,7 @@ export function AdminDashboard({
         <ProductFormModal
           product={editingProduct}
           defaultCategory={addProductCategory}
+          availableCategories={availableCategories}
           onClose={() => {
             setEditingProduct(undefined);
             setAddProductCategory(undefined);
@@ -1947,6 +1973,7 @@ export function AdminDashboard({
       {editingPost !== undefined && (
         <BlogFormModal
           post={editingPost}
+          availableCategories={availableCategories}
           onClose={() => setEditingPost(undefined)}
           onSave={handleSaveBlogPost}
         />

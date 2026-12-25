@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Package } from 'lucide-react';
+import { useMedia } from '../lib/MediaContext';
 
 interface ProductVisualProps {
   src?: string;
@@ -132,8 +133,10 @@ export function ProductVisual({
   className = '',
 }: ProductVisualProps) {
   const [failed, setFailed] = useState(false);
+  const { resolve } = useMedia();
+  const resolvedSrc = resolve(src, '');
 
-  if (!src || failed) {
+  if (!resolvedSrc || failed) {
     return (
       <div className={`w-full h-full overflow-hidden bg-stone ${className}`}>
         <StudioIllustration visualKey={visualKey} alt={alt} />
@@ -144,7 +147,7 @@ export function ProductVisual({
   return (
     <div className={`w-full h-full overflow-hidden bg-stone ${className}`}>
       <img
-        src={src}
+        src={resolvedSrc}
         alt={alt}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}

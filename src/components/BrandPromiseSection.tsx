@@ -1,34 +1,47 @@
 import { ArrowRight, BookOpen, MessageCircle, ShieldCheck } from 'lucide-react';
 import {
   buildWhatsAppUrl,
-  COLLECTION_META,
+  DEFAULT_STORE_SETTINGS,
+  resolveCollections,
   type AppView,
   type Category,
   type SitePageContent,
+  type StoreSettings,
 } from '../types';
 
 interface BrandPromiseSectionProps {
   homePage: SitePageContent;
-  whatsappNumber: string;
+  storeSettings: StoreSettings;
   onNavigate: (view: AppView) => void;
   onSelectCategory: (cat: Category | 'All') => void;
 }
 
-const DEPARTMENTS = COLLECTION_META.map((m) => ({
-  category: m.category,
-  note: m.tagline,
-}));
-
 export function BrandPromiseSection({
   homePage,
-  whatsappNumber,
+  storeSettings,
   onNavigate,
   onSelectCategory,
 }: BrandPromiseSectionProps) {
+  const displayName = storeSettings.storeName?.trim() || 'bazaar.pk';
   const waUrl = buildWhatsAppUrl(
-    whatsappNumber,
-    'Assalam-o-Alaikum! I need help choosing a product on bazaar.pk.'
+    storeSettings.whatsappNumber,
+    `Assalam-o-Alaikum! I need help choosing a product on ${displayName}.`
   );
+  const departments = resolveCollections(storeSettings.collectionConfigJson)
+    .filter((c) => c.visible)
+    .map((m) => ({
+      category: m.category,
+      label: m.label,
+      note: m.tagline,
+    }));
+
+  const kicker =
+    storeSettings.brandPromiseKicker?.trim() ||
+    DEFAULT_STORE_SETTINGS.brandPromiseKicker ||
+    `Why shop ${displayName}`;
+  const heading =
+    storeSettings.brandPromiseHeading?.trim() ||
+    DEFAULT_STORE_SETTINGS.brandPromiseHeading;
 
   const handleJumpCategory = (category: Category) => {
     onSelectCategory(category);
@@ -43,10 +56,10 @@ export function BrandPromiseSection({
           {/* Brand Story Column */}
           <div className="lg:col-span-5 space-y-5">
             <p className="text-xs font-semibold tracking-wider uppercase text-emerald-brand">
-              Why shop bazaar.pk
+              {kicker}
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink leading-[1.12] text-balance">
-              Simple, reliable shopping across Pakistan.
+              {heading}
             </h2>
             <p className="text-sm sm:text-base text-ink-muted leading-relaxed max-w-[44ch]">
               {homePage.body}
@@ -112,7 +125,7 @@ export function BrandPromiseSection({
           {/* Curated Department Directory */}
           <div className="lg:col-span-7">
             <div className="bg-surface border border-border-hairline rounded-xl divide-y divide-border-hairline overflow-hidden">
-              {DEPARTMENTS.map(({ category, note }, idx) => (
+              {departments.map(({ category, label, note }, idx) => (
                 <button
                   key={category}
                   type="button"
@@ -121,11 +134,11 @@ export function BrandPromiseSection({
                 >
                   <div className="flex items-baseline gap-4 min-w-0">
                     <span className="font-mono-num text-xs font-semibold text-emerald-brand shrink-0">
-                      0{idx + 1}
+                      {String(idx + 1).padStart(2, '0')}
                     </span>
                     <div className="min-w-0">
                       <p className="font-display text-lg font-semibold text-ink group-hover:text-emerald-brand transition-colors">
-                        {category}
+                        {label}
                       </p>
                       <p className="text-xs text-ink-muted truncate">{note}</p>
                     </div>
